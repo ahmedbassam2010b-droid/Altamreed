@@ -5,7 +5,7 @@ const API="https://api.bawabet-altamreed.com";
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),sessionId=params.get("sessionId");
 $("backLink").href=params.get("from")==="teacher"?"teacher-dashboard.html":"student-academy.html";
-let room=null,currentUser=null,role="student",canSpeak=false,handRaised=false,micOn=false,cameraOn=false,screenOn=false;
+let room=null,currentUser=null,role="student",canSpeak=false,handRaised=false;
 const pendingHands=new Map();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(message,error=false){$("liveNotice").textContent=message;$("liveNotice").dataset.state=error?"error":"ok";}
@@ -13,14 +13,14 @@ function addMessage(name,message,kind="chat"){
  const item=document.createElement("div");item.className="live-chat-item"+(kind==="system"?" is-system":"");
  item.innerHTML="<strong>"+esc(name)+"</strong><span>"+esc(message)+"</span>";$("liveChatMessages").append(item);$("liveChatMessages").scrollTop=$("liveChatMessages").scrollHeight;
 }
-function addTile(identity,name,track,isLocal=false){
- const id="tile-"+identity.replace(/[^a-zA-Z0-9_-]/g,"_");
- let tile=document.getElementById(id);
+function tileId(identity){return "tile-"+identity.replace(/[^a-zA-Z0-9_-]/g,"_");}
+function addTile(identity,name,track){
+ const id=tileId(identity);let tile=document.getElementById(id);
  if(!tile){tile=document.createElement("article");tile.className="live-video-tile";tile.id=id;const label=document.createElement("span");label.className="live-video-name";label.textContent=name||identity;const media=document.createElement("div");media.className="live-video-media";tile.append(media,label);$("liveVideoGrid").append(tile);}
  if(track){const element=track.attach();element.autoplay=true;element.playsInline=true;tile.querySelector(".live-video-media").append(element);}
  return tile;
 }
-function removeTile(identity){document.getElementById("tile-"+identity.replace(/[^a-zA-Z0-9_-]/g,"_"))?.remove();}
+function removeTile(identity){document.getElementById(tileId(identity))?.remove();}
 function renderHands(){
  const box=$("liveHandsList");box.replaceChildren();
  if(!pendingHands.size){box.innerHTML='<p class="live-empty">لا توجد طلبات مشاركة حاليًا.</p>';return;}
@@ -49,8 +49,27 @@ async function setSpeaker(identity,allow,name){
  }catch(error){status(error.message,true);}
 }
 async function sendData(payload){
- if(!room)return;
+ if(!room)throw new Error("لم يتم الاتصال بالفصل بعد.");
  await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(payload)),{reliable:true});
+}
+function updateControl(kind,enabled){
+ const ids={mic:role==="teacher"?"liveMic":"liveStudentMic",camera:role==="teacher"?"liveCamera":"liveStudentCamera",screen:"liveScreen"};
+ const button=$(ids[kind]);if(!button)return;
+ button.classList.toggle("is-active",enabled);
+ const labels={mic:enabled?"إيقاف الميكروفون":"تشغيل الميكروفون",camera:enabled?"إيقاف الكاميرا":"تشغيل الكاميرا",screen:enabled?"إيقاف مشاركة الشاشة":"مشاركة الشاشة"};
+ button.textContent=(kind==="mic"?"🎙️ ":kind==="camera"?"📷 ":"🖥️ ")+labels[kind];
+}
+async function toggleTrack(kind,enabled){
+ if(!room)return;
+ try{
+  if(kind==="mic")await room.localParticipant.setMicrophoneEnabled(enabled);
+  if(kind==="camera")await room.localParticipant.setCameraEnabled(enabled);
+  if(kind==="screen")await room.localParticipant.setScreenShareEnabled(enabled);
+  updateControl(kind,enabled);
+ }catch(error){status(error.message||"تعذر تشغيل الوسيلة. تحقق من أذونات المتصفح.",true);}
+}
+async function leaveRoom(){
+ try{await room?.disconnect();}finally{location.href=$("backLink").href;}
 }
 async function connect(user){
  currentUser=user;status("جارٍ التحقق من العضوية وتجهيز الفصل...");
@@ -60,56 +79,64 @@ async function connect(user){
  const {Room,RoomEvent,Track}=await import("https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/+esm");
  room=new Room({adaptiveStream:true,dynacast:true,stopLocalTrackOnUnpublish:true});
  room.on(RoomEvent.Connected,()=>{status(role==="teacher"?"أنت داخل الفصل بصلاحيات المدرس.":"تم دخول المحاضرة بنجاح.");$("liveParticipantCount").textContent=String(room.numParticipants+1);});
- room.on(RoomEvent.LocalTrackPublished,(publication,participant)=>{if(publication.track&&publication.kind===Track.Kind.Video)addTile(user.uid,user.displayName||"أنت",publication.track,true);});
- room.on(RoomEvent.LocalTrackUnpublished,(publication)=>{if(publication.track){publication.track.detach().forEach(el=>el.remove());}});
- room.on(RoomEvent.ParticipantConnected,p=>{$("liveParticipantCount").textContent=String(room.numParticipants+1);addMessage("النظام",p.name+" انضم للمحاضرة.","system");});
- room.on(RoomEvent.ParticipantDisconnected,p=>{$("liveParticipantCount").textContent=String(room.numParticipants+1);removeTile(p.identity);});
- room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
-  if(track.kind===Track.Kind.Video)addTile(participant.identity,participant.name||participant.identity,track);
-  else if(track.kind===Track.Kind.Audio){const audio=track.attach();audio.autoplay=true;document.body.append(audio);}
+ room.on(RoomEvent.LocalTrackPublished,(publication)=>{
+  if(!publication.track||publication.kind!==Track.Kind.Video)return;
+  const isScreen=publication.source===Track.Source.ScreenShare;
+  addTile(user.uid+(isScreen?"-screen":""),isScreen?"مشاركة شاشة المدرس":(user.displayName||"المدرس"),publication.track);
  });
- room.on(RoomEvent.TrackUnsubscribed,(track,publication,participant)=>{track.detach().forEach(el=>el.remove());if(track.kind===Track.Kind.Video)removeTile(participant.identity);});
+ room.on(RoomEvent.LocalTrackUnpublished,(publication)=>{
+  publication.track?.detach().forEach(el=>el.remove());
+  if(publication.source===Track.Source.ScreenShare){removeTile(user.uid+"-screen");updateControl("screen",false);}
+ });
+ room.on(RoomEvent.ParticipantConnected,p=>{$("liveParticipantCount").textContent=String(room.numParticipants+1);addMessage("النظام",(p.name||p.identity)+" انضم للمحاضرة.","system");});
+ room.on(RoomEvent.ParticipantDisconnected,p=>{$("liveParticipantCount").textContent=String(room.numParticipants+1);removeTile(p.identity);removeTile(p.identity+"-screen");});
+ room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
+  if(track.kind===Track.Kind.Video){
+   const isScreen=publication.source===Track.Source.ScreenShare;
+   addTile(participant.identity+(isScreen?"-screen":""),isScreen?"مشاركة شاشة "+(participant.name||participant.identity):(participant.name||participant.identity),track);
+  }else if(track.kind===Track.Kind.Audio){const audio=track.attach();audio.autoplay=true;document.body.append(audio);}
+ });
+ room.on(RoomEvent.TrackUnsubscribed,(track,publication,participant)=>{
+  track.detach().forEach(el=>el.remove());
+  if(track.kind===Track.Kind.Video&&publication.source===Track.Source.ScreenShare)removeTile(participant.identity+"-screen");
+  else if(track.kind===Track.Kind.Video)removeTile(participant.identity);
+ });
  room.on(RoomEvent.DataReceived,(payload,participant)=>{
   let data;try{data=JSON.parse(new TextDecoder().decode(payload));}catch{return;}
   const sender=participant?.identity||"مشارك",name=participant?.name||sender;
   if(data.type==="hand"&&role==="teacher"){pendingHands.set(sender,name);renderHands();addMessage("النظام",name+" طلب المشاركة.","system");}
   if(data.type==="chat")addMessage(name,String(data.message||"").slice(0,500));
   if(data.type==="hand-cancel"&&role==="teacher"){pendingHands.delete(sender);renderHands();}
-  if(data.type==="speaker-approved"&&sender==="system"){canSpeak=true;status("المدرس سمح لك بالمشاركة. يمكنك فتح المايك أو الكاميرا.");$("liveStudentSpeakerControls").hidden=false;}
  });
- room.on(RoomEvent.ParticipantPermissionsChanged,()=>{const p=room.localParticipant.permissions;canSpeak=!!p?.canPublish;if(canSpeak){$("liveStudentSpeakerControls").hidden=false;status("أصبح بإمكانك المشاركة في المحاضرة.");}});
+ room.on(RoomEvent.ParticipantPermissionsChanged,()=>{
+  canSpeak=!!room.localParticipant.permissions?.canPublish;
+  if(canSpeak){$("liveStudentSpeakerControls").hidden=false;status("أصبح بإمكانك المشاركة. شغّل الميكروفون أو الكاميرا عند الحاجة.");}
+  else if(role==="student"){$("liveStudentSpeakerControls").hidden=true;status("تم إيقاف صلاحية المشاركة من المدرس.");}
+ });
  await room.connect(result.serverUrl,result.token);
  $("liveTitle").textContent=result.title||"المحاضرة المباشرة";
  $("liveParticipantCount").textContent=String(room.numParticipants+1);
  $("liveTeacherMediaControls").hidden=role!=="teacher";
  $("liveTeacherTools").hidden=role!=="teacher";
- $("liveStudentControls").hidden=role==="teacher";
- addTile(user.uid,user.displayName||"أنت",null,true);
+ $("liveRaiseHand").hidden=role==="teacher";
+ $("liveStudentSpeakerControls").hidden=true;
+ updateControl("mic",false);updateControl("camera",false);updateControl("screen",false);
 }
-async function toggleTrack(kind,enabled){
- try{
-  if(kind==="mic")await room.localParticipant.setMicrophoneEnabled(enabled);
-  if(kind==="camera")await room.localParticipant.setCameraEnabled(enabled);
-  if(kind==="screen")await room.localParticipant.setScreenShareEnabled(enabled);
-  const button=$(kind==="mic"?"liveMic":kind==="camera"?"liveCamera":"liveScreen");
-  button?.classList.toggle("is-active",enabled);
- }catch(error){status(error.message||"تعذر تشغيل الوسيلة. تحقق من أذونات المتصفح.",true);}
-}
-$("liveMic")?.addEventListener("click",()=>toggleTrack("mic",!micOn));
+$("liveMic")?.addEventListener("click",()=>toggleTrack("mic",!room?.localParticipant.isMicrophoneEnabled));
 $("liveStudentMic")?.addEventListener("click",()=>toggleTrack("mic",!room?.localParticipant.isMicrophoneEnabled));
-$("liveCamera")?.addEventListener("click",()=>toggleTrack("camera",!cameraOn));
+$("liveCamera")?.addEventListener("click",()=>toggleTrack("camera",!room?.localParticipant.isCameraEnabled));
 $("liveStudentCamera")?.addEventListener("click",()=>toggleTrack("camera",!room?.localParticipant.isCameraEnabled));
-$("liveScreen")?.addEventListener("click",()=>toggleTrack("screen",!screenOn));
+$("liveScreen")?.addEventListener("click",()=>toggleTrack("screen",!room?.localParticipant.isScreenShareEnabled));
 $("liveRaiseHand")?.addEventListener("click",async()=>{
  if(!room)return;
- handRaised=!handRaised;
- try{await sendData({type:handRaised?"hand":"hand-cancel"});$("liveRaiseHand").textContent=handRaised?"إلغاء رفع اليد":"✋ رفع اليد";}catch(error){status(error.message,true);}
+ const next=!handRaised;
+ try{await sendData({type:next?"hand":"hand-cancel"});handRaised=next;$("liveRaiseHand").textContent=handRaised?"إلغاء رفع اليد":"✋ رفع اليد";}catch(error){status(error.message,true);}
 });
 $("liveChatForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const input=$("liveChatInput"),message=input.value.trim();if(!message)return;
  try{await sendData({type:"chat",message:message.slice(0,500)});addMessage("أنت",message);input.value="";}catch(error){status(error.message,true);}
 });
-$("liveLeave")?.addEventListener("click",async()=>{try{await room?.disconnect();}finally{location.href=$("backLink").href;}});
+$("liveLeave")?.addEventListener("click",leaveRoom);
 window.addEventListener("pagehide",()=>{try{room?.disconnect();}catch{}});
 if(!sessionId)status("رابط المحاضرة غير مكتمل.",true);
 else onAuthStateChanged(auth,user=>{if(!user){location.replace("login.html");return;}connect(user).catch(error=>{console.error(error);status(error.message||"تعذر دخول الفصل.",true);});});
