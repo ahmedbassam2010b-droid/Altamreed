@@ -42,6 +42,7 @@ console.log("Assessment security checks passed.");
 const academyRules = rules.slice(rules.indexOf("function academyExists"));
 const teacherDashboard = read("js/teacher-dashboard.js");
 const studentAcademy = read("js/student-academy.js");
+const teachersAdmin = read("js/teachers-admin.js");
 
 assert.match(rules, /function academyMemberOfClass\(teacherUid,classId\)/,
   "Academy access must be scoped to the student's enrolled class.");
@@ -75,7 +76,13 @@ assert.match(teacherDashboard, /maxUses/,
   "Teacher dashboard must configure invite redemption limits.");
 assert.match(teacherDashboard, /g\.classId!==c\.id/,
   "Teacher dashboard must prevent selecting a group from another class.");
-assert.match(teacherDashboard, /activeMemberCount=list\.length/,
+assert.match(teacherDashboard, /async function changeMembershipStatus\(/,
+  "Teachers must be able to suspend and reactivate academy students.");
+assert.match(teacherDashboard, /studentCount:count-1/,
+  "Suspending a student must release an academy seat.");
+assert.match(teachersAdmin, /saveLimits/,
+  "Administrators must be able to manage academy subscription limits.");
+assert.match(teacherDashboard, /activeMemberCount=list\.filter\(m=>m\.status==="active"\)\.length/,
   "Teacher dashboard must report real active student counts.");
 assert.match(studentAcademy, /runTransaction\(db,async transaction=>/,
   "Academy joining must be performed as one atomic transaction.");
