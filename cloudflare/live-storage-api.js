@@ -40,7 +40,7 @@ async function livekitToken({identity,name,roomName,canPublish,teacher,admin=fal
  const b64url=bytes=>{let s="";for(const x of bytes)s+=String.fromCharCode(x);return btoa(s).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");};
  const part=value=>b64url(enc.encode(JSON.stringify(value)));
  const now=Math.floor(Date.now()/1000),header=part({alg:"HS256",typ:"JWT"});
- const payload=part({iss:apiKey,sub:identity,name:String(name||"مستخدم").slice(0,80),nbf:now-5,exp:now+ttlSeconds,video:{roomJoin:true,room:roomName,canPublish:!!canPublish,canSubscribe:true,canPublishData:true,...(teacher?{canPublishSources:["camera","microphone","screen_share","screen_share_audio"]}:{canPublishSources:["camera","microphone"]}),...(admin?{roomAdmin:true}:{})}});
+ const payload=part({iss:apiKey,sub:identity,name:String(name||"مستخدم").slice(0,80),nbf:now-5,exp:now+ttlSeconds,video:{roomJoin:true,room:roomName,canPublish:!!canPublish,canSubscribe:true,canPublishData:true,...(teacher?{canPublishSources:["camera","microphone","screen_share","screen_share_audio"]}:{}),...(admin?{roomAdmin:true}:{})}});
  const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  const input=header+"."+payload,signature=await crypto.subtle.sign("HMAC",key,enc.encode(input));
  return input+"."+b64url(new Uint8Array(signature));
