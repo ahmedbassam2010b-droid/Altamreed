@@ -136,6 +136,20 @@ async function testCoreAssessments() {
   }));
   await assertSucceeds(getDoc(doc(admin, "examAnswerKeys", "core-exam")));
   await assertSucceeds(getDoc(doc(admin, "challengeAnswerKeys", "daily-1")));
+  await assertSucceeds(updateDoc(doc(admin, "examAttempts", "core-attempt"), {
+    status: "reviewed", score: 2, maxScore: 2, percentage: 100,
+    xpAwarded: 40, reviewedAt: stamp
+  }));
+  await assertSucceeds(setDoc(doc(admin, "examResults", "core-attempt"), {
+    uid: "student", examId: "core-exam", score: 2, maxScore: 2, percentage: 100
+  }));
+  await assertSucceeds(updateDoc(doc(admin, "publicProfiles", "student"), { xp: 40, updatedAt: stamp }));
+  await assertSucceeds(setDoc(doc(admin, "xpTransactions", "exam_core-attempt"), {
+    uid: "student", amount: 40, sourceType: "exam", reason: "Approved exam"
+  }));
+  await assertSucceeds(updateDoc(doc(admin, "challengeResponses", "daily-1_student"), {
+    status: "reviewed", isCorrect: true, xpAwarded: 10, reviewedAt: stamp
+  }));
 }
 
 async function testAcademyIsolationAndExams() {
@@ -166,6 +180,16 @@ async function testAcademyIsolationAndExams() {
   }));
   await assertFails(updateDoc(doc(teacher, "teacherExamAttempts", "exam-a_student"), {
     score: 1, maxScore: 2, feedback: "Changed", status: "graded", gradedAt: stamp
+  }));
+  await assertSucceeds(setDoc(doc(teacher, "teacherGrades", "grade-a"), {
+    teacherUid: "teacher", studentUid: "student", classId: "class-a",
+    className: "Class A", assessmentName: "Quiz", score: 8, maxScore: 10,
+    notes: "", gradedAt: stamp
+  }));
+  await assertSucceeds(getDoc(doc(student, "teacherGrades", "grade-a")));
+  await assertFails(setDoc(doc(student, "teacherGrades", "forged-grade"), {
+    teacherUid: "teacher", studentUid: "student", classId: "class-a",
+    score: 10, maxScore: 10
   }));
 }
 
