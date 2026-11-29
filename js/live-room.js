@@ -30,7 +30,7 @@ function renderHands(){
   const allow=document.createElement("button");allow.className="live-small-btn live-allow";allow.textContent="السماح بالمشاركة";
   allow.onclick=()=>setSpeaker(identity,true,name);
   const deny=document.createElement("button");deny.className="live-small-btn";deny.textContent="رفض";
-  deny.onclick=()=>{pendingHands.delete(identity);renderHands();};
+  deny.onclick=()=>setSpeaker(identity,false,name);
   row.append(label,allow,deny);box.append(row);
  }
 }
@@ -45,12 +45,14 @@ async function setSpeaker(identity,allow,name){
  try{
   await api("/api/live/permissions",{sessionId,studentUid:identity,allow});
   pendingHands.delete(identity);renderHands();
-  addMessage("النظام",allow?"تم السماح لـ "+name+" بالمشاركة الصوتية والمرئية.":"تم إيقاف صلاحية المشاركة.", "system");
+  if(!allow)await sendData({type:"hand-denied"},[identity]);
+  addMessage("النظام",allow?"تم السماح لـ "+name+" بالمشاركة الصوتية والمرئية.":"تم رفض الطلب أو إيقاف صلاحية المشاركة.", "system");
  }catch(error){status(error.message,true);}
 }
-async function sendData(payload){
+async function sendData(payload,destinationIdentities){
  if(!room)throw new Error("لم يتم الاتصال بالفصل بعد.");
- await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(payload)),{reliable:true});
+ const options={reliable:true};if(destinationIdentities?.length)options.destinationIdentities=destinationIdentities;
+ await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(payload)),options);
 }
 function updateControl(kind,enabled){
  const ids={mic:role==="teacher"?"liveMic":"liveStudentMic",camera:role==="teacher"?"liveCamera":"liveStudentCamera",screen:"liveScreen"};
@@ -106,11 +108,12 @@ async function connect(user){
   const sender=participant?.identity||"مشارك",name=participant?.name||sender;
   if(data.type==="hand"&&role==="teacher"){pendingHands.set(sender,name);renderHands();addMessage("النظام",name+" طلب المشاركة.","system");}
   if(data.type==="chat")addMessage(name,String(data.message||"").slice(0,500));
+  if(data.type==="hand-denied"&&role==="student"){handRaised=false;$("liveRaiseHand").textContent="✋ رفع اليد";status("لم تتم الموافقة على طلب المشاركة الآن.");}
   if(data.type==="hand-cancel"&&role==="teacher"){pendingHands.delete(sender);renderHands();}
  });
  room.on(RoomEvent.ParticipantPermissionsChanged,()=>{
   canSpeak=!!room.localParticipant.permissions?.canPublish;
-  if(canSpeak){$("liveStudentSpeakerControls").hidden=false;status("أصبح بإمكانك المشاركة. شغّل الميكروفون أو الكاميرا عند الحاجة.");}
+  if(canSpeak){handRaised=false;$("liveRaiseHand").textContent="✋ رفع اليد";$("liveStudentSpeakerControls").hidden=false;status("أصبح بإمكانك المشاركة. شغّل الميكروفون أو الكاميرا عند الحاجة.");}
   else if(role==="student"){$("liveStudentSpeakerControls").hidden=true;status("تم إيقاف صلاحية المشاركة من المدرس.");}
  });
  await room.connect(result.serverUrl,result.token);
