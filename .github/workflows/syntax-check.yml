@@ -16,8 +16,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
       - name: Check assessment security invariants
         run: node scripts/test-assessment-security.mjs
+      - name: Run Firestore security rules emulator tests
+        run: npm run test:rules
       - name: Check every JavaScript file as an ES module
         shell: bash
         run: |
