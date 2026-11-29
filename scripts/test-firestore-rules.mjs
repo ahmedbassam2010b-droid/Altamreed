@@ -109,6 +109,7 @@ async function testCoreAssessments() {
 
   await assertFails(getDoc(doc(student, "examAnswerKeys", "core-exam")));
   await assertFails(getDoc(doc(student, "challengeAnswerKeys", "daily-1")));
+  await assertSucceeds(getDoc(doc(student, "challengeResponses", "daily-1_student")));
   await assertFails(updateDoc(doc(student, "publicProfiles", "student"), { xp: 40, updatedAt: stamp }));
   await assertFails(setDoc(doc(student, "xpTransactions", "student-forged"), {
     uid: "student", amount: 40, sourceType: "exam", reason: "forged"
@@ -142,6 +143,9 @@ async function testAcademyIsolationAndExams() {
   const teacher = env.authenticatedContext("teacher").firestore();
   await assertSucceeds(getDoc(doc(student, "teacherExams", "exam-a")));
   await assertFails(getDoc(doc(student, "teacherExams", "exam-b")));
+  await assertSucceeds(getDoc(doc(student, "teacherExamAttempts", "exam-a_student")));
+  await assertSucceeds(getDoc(doc(student, "teacherConversations", "student_teacher")));
+  await assertSucceeds(getDoc(doc(student, "teacherDailyAttendance", "student_teacher_2026-11-29")));
   await assertSucceeds(getDoc(doc(student, "teacherContent", "content-a")));
   await assertFails(getDoc(doc(student, "teacherContent", "content-b")));
   await assertSucceeds(getDoc(doc(student, "teacherPosts", "post-a")));
@@ -184,7 +188,16 @@ async function testAtomicInvitations() {
   }));
 
   const student3 = env.authenticatedContext("student3").firestore();
-  await assertFails(getDoc(doc(student3, "academyInvites", "ONE-USE")));
+  await assertFails(runTransaction(student3, async tx => {
+    const invite = await tx.get(doc(student3, "academyInvites", "ONE-USE"));
+    const membership = doc(student3, "academyMemberships", "student3_teacher");
+    tx.set(membership, {
+      studentUid: "student3", teacherUid: "teacher", classId: "class-a",
+      groupId: "", className: "Class A", groupName: "", status: "active",
+      inviteCode: "ONE-USE", joinedAt: stamp
+    });
+    tx.update(doc(student3, "academyInvites", "ONE-USE"), { uses: invite.data().uses + 1 });
+  }));
   await assertFails(updateDoc(doc(student2, "academyInvites", "ONE-USE"), { uses: 2 }));
 
   await assertFails(setDoc(doc(student3, "academyMemberships", "student3_teacher"), {
