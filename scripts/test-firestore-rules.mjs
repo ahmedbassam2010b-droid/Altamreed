@@ -57,6 +57,19 @@ async function seed() {
       studentUid: "student", teacherUid: "teacher", classId: "class-a",
       groupId: "", status: "active", inviteCode: "seed", joinedAt: stamp
     });
+    await setDoc(doc(db, "academyProfiles", "teacher-academy"), {
+      teacherUid: "teacher", slug: "teacher-academy", studentCount: 1, maxStudents: 2
+    });
+    await setDoc(doc(db, "teachers", "teacher-two"), {
+      uid: "teacher-two", active: true, status: "active",
+      subscriptionStartAt: past, subscriptionEndAt: future
+    });
+    await setDoc(doc(db, "teacherClasses", "class-c"), {
+      teacherUid: "teacher-two", name: "Class C", active: true
+    });
+    await setDoc(doc(db, "academyProfiles", "academy-two"), {
+      teacherUid: "teacher-two", slug: "academy-two", studentCount: 0, maxStudents: 5
+    });
     await setDoc(doc(db, "teacherExams", "exam-a"), {
       teacherUid: "teacher", classId: "class-a", subjectId: "subject-a",
       title: "Exam A", published: true, duration: 30,
@@ -91,12 +104,17 @@ async function seed() {
       teacherUid: "teacher", classId: "class-b", status: "scheduled"
     });
     await setDoc(doc(db, "academyInvites", "ONE-USE"), {
-      teacherUid: "teacher", classId: "class-a", className: "Class A",
+      teacherUid: "teacher", academySlug: "teacher-academy", classId: "class-a", className: "Class A",
       groupId: "", groupName: "", active: true, uses: 0, maxUses: 1,
       expiresAt: future
     });
+    await setDoc(doc(db, "academyInvites", "TWO-ACADEMY"), {
+      teacherUid: "teacher-two", academySlug: "academy-two", classId: "class-c",
+      className: "Class C", groupId: "", groupName: "", active: true,
+      uses: 0, maxUses: 1, expiresAt: future
+    });
     await setDoc(doc(db, "academyInvites", "NO-USE"), {
-      teacherUid: "teacher", classId: "class-a", className: "Class A",
+      teacherUid: "teacher", academySlug: "teacher-academy", classId: "class-a", className: "Class A",
       groupId: "", groupName: "", active: true, uses: 0, maxUses: 0,
       expiresAt: future
     });
@@ -209,12 +227,16 @@ async function testAtomicInvitations() {
     assert.equal(invite.exists(), true);
     const membership = await tx.get(membershipRef);
     assert.equal(membership.exists(), false);
+    const profileRef = doc(student2, "academyProfiles", "teacher-academy");
+    const profile = await tx.get(profileRef);
+    assert.equal(profile.data().studentCount, 1);
     tx.set(membershipRef, {
       studentUid: "student2", teacherUid: "teacher", classId: "class-a",
       groupId: "", className: "Class A", groupName: "", status: "active",
       inviteCode: "ONE-USE", joinedAt: stamp
     });
     tx.update(inviteRef, { uses: invite.data().uses + 1 });
+    tx.update(profileRef, { studentCount: profile.data().studentCount + 1, updatedAt: stamp });
   }));
 
   const student3 = env.authenticatedContext("student3").firestore();
@@ -230,11 +252,41 @@ async function testAtomicInvitations() {
   }));
   await assertFails(updateDoc(doc(student2, "academyInvites", "ONE-USE"), { uses: 2 }));
 
+  await assertFails(runTransaction(student3, async tx => {
+    const invite = await tx.get(doc(student3, "academyInvites", "NO-USE"));
+    const profileRef = doc(student3, "academyProfiles", "teacher-academy");
+    const profile = await tx.get(profileRef);
+    const membership = doc(student3, "academyMemberships", "student3_teacher");
+    tx.set(membership, {
+      studentUid: "student3", teacherUid: "teacher", classId: "class-a",
+      groupId: "", className: "Class A", groupName: "", status: "active",
+      inviteCode: "NO-USE", joinedAt: stamp
+    });
+    tx.update(doc(student3, "academyInvites", "NO-USE"), { uses: invite.data().uses + 1 });
+    tx.update(profileRef, { studentCount: profile.data().studentCount + 1, updatedAt: stamp });
+  }));
   await assertFails(setDoc(doc(student3, "academyMemberships", "student3_teacher"), {
     studentUid: "student3", teacherUid: "teacher", classId: "class-a",
     groupId: "", className: "Class A", groupName: "", status: "active",
     inviteCode: "NO-USE", joinedAt: stamp
   }));
+  await assertSucceeds(runTransaction(student2, async tx => {
+    const inviteRef2 = doc(student2, "academyInvites", "TWO-ACADEMY");
+    const invite2 = await tx.get(inviteRef2);
+    const membership2 = doc(student2, "academyMemberships", "student2_teacher-two");
+    const old2 = await tx.get(membership2);
+    const profileRef2 = doc(student2, "academyProfiles", "academy-two");
+    const profile2 = await tx.get(profileRef2);
+    assert.equal(old2.exists(), false);
+    tx.set(membership2, {
+      studentUid: "student2", teacherUid: "teacher-two", classId: "class-c",
+      groupId: "", className: "Class C", groupName: "", status: "active",
+      inviteCode: "TWO-ACADEMY", joinedAt: stamp
+    });
+    tx.update(inviteRef2, { uses: invite2.data().uses + 1 });
+    tx.update(profileRef2, { studentCount: profile2.data().studentCount + 1, updatedAt: stamp });
+  }));
+  await assertSucceeds(getDoc(doc(student2, "academyMemberships", "student2_teacher-two")));
 }
 
 async function testAcademyMessaging() {
