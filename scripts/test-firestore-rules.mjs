@@ -195,7 +195,7 @@ async function testAcademyIsolationAndExams() {
   const profileRef = doc(teacher, "academyProfiles", "teacher-academy");
   await assertSucceeds(runTransaction(teacher, async tx => {
     const profile = await tx.get(profileRef);
-    tx.update(profileRef, { studentCount: profile.data().studentCount - 1, updatedAt: stamp });
+    tx.update(profileRef, { studentCount: profile.data().studentCount - 1, lastSeatChangeStudentUid: "student", updatedAt: stamp });
     tx.update(memberRef, { status: "suspended", updatedAt: stamp });
   }));
   await assertFails(getDoc(doc(student, "teacherContent", "content-a")));
