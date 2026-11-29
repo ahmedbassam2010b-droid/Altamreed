@@ -75,6 +75,16 @@ assert.match(studentAcademy, /runTransaction\(db,async transaction=>/,
   "Academy joining must be performed as one atomic transaction.");
 assert.match(studentAcademy, /where\("classId","==",m\.classId\)/,
   "Academy student queries must include the student's class.");
+assert.match(studentAcademy, /maxStudents/,
+  "Academy joins must enforce the academy-wide student limit.");
+assert.match(studentAcademy, /transaction\.update\(profileRef,\{studentCount:studentCount\+1/,
+  "Academy student counts must be incremented in the join transaction.");
+assert.match(teacherDashboard, /academySlug:teacher\.academySlug/,
+  "Invitation records must identify their academy for capacity enforcement.");
+assert.match(rules, /studentCount<=resource\.data\.get\("maxStudents",100\)/,
+  "Firestore must enforce the academy-wide student capacity.");
+assert.match(rules, /getAfter\([\s\S]*?academyProfiles[\s\S]*?studentCount/,
+  "Membership creation must be atomic with the academy capacity counter.");
 assert.match(studentAcademy, /!u\.emailVerified/,
   "Unverified accounts must not access academy student pages.");
 console.log("Academy isolation and invitation checks passed.");
