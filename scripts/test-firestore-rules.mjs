@@ -58,7 +58,7 @@ async function seed() {
       groupId: "", status: "active", inviteCode: "seed", joinedAt: stamp
     });
     await setDoc(doc(db, "academyProfiles", "teacher-academy"), {
-      teacherUid: "teacher", slug: "teacher-academy", studentCount: 1, maxStudents: 2
+      teacherUid: "teacher", slug: "teacher-academy", studentCount: 1, maxStudents: 2, classCount: 2, maxClasses: 3
     });
     await setDoc(doc(db, "teachers", "teacher-two"), {
       uid: "teacher-two", active: true, status: "active",
@@ -68,7 +68,7 @@ async function seed() {
       teacherUid: "teacher-two", name: "Class C", active: true
     });
     await setDoc(doc(db, "academyProfiles", "academy-two"), {
-      teacherUid: "teacher-two", slug: "academy-two", studentCount: 0, maxStudents: 5
+      teacherUid: "teacher-two", slug: "academy-two", studentCount: 0, maxStudents: 5, classCount: 1, maxClasses: 5
     });
     await setDoc(doc(db, "teacherExams", "exam-a"), {
       teacherUid: "teacher", classId: "class-a", subjectId: "subject-a",
@@ -173,6 +173,26 @@ async function testCoreAssessments() {
 async function testAcademyIsolationAndExams() {
   const student = env.authenticatedContext("student").firestore();
   const teacher = env.authenticatedContext("teacher").firestore();
+  await assertSucceeds(runTransaction(teacher, async tx => {
+    const profileRef = doc(teacher, "academyProfiles", "teacher-academy");
+    const profile = await tx.get(profileRef);
+    const classRef = doc(teacher, "teacherClasses", "class-a3");
+    tx.set(classRef, {
+      teacherUid: "teacher", academySlug: "teacher-academy",
+      name: "Class A3", active: true
+    });
+    tx.update(profileRef, { classCount: profile.data().classCount + 1, updatedAt: stamp });
+  }));
+  await assertFails(runTransaction(teacher, async tx => {
+    const profileRef = doc(teacher, "academyProfiles", "teacher-academy");
+    const profile = await tx.get(profileRef);
+    const classRef = doc(teacher, "teacherClasses", "class-a4");
+    tx.set(classRef, {
+      teacherUid: "teacher", academySlug: "teacher-academy",
+      name: "Class A4", active: true
+    });
+    tx.update(profileRef, { classCount: profile.data().classCount + 1, updatedAt: stamp });
+  }));
   await assertSucceeds(getDoc(doc(student, "teacherExams", "exam-a")));
   await assertFails(getDoc(doc(student, "teacherExams", "exam-b")));
   await assertSucceeds(getDoc(doc(student, "teacherExamAttempts", "exam-a_student")));
