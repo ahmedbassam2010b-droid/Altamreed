@@ -125,6 +125,9 @@ async function testCoreAssessments() {
   const student = env.authenticatedContext("student").firestore();
   const admin = env.authenticatedContext("admin").firestore();
 
+  await assertSucceeds(updateDoc(doc(admin, "academyProfiles", "teacher-academy"), {
+    studentCount: 1, maxStudents: 2, classCount: 2, maxClasses: 3
+  }));
   await assertFails(getDoc(doc(student, "examAnswerKeys", "core-exam")));
   await assertFails(getDoc(doc(student, "challengeAnswerKeys", "daily-1")));
   await assertSucceeds(getDoc(doc(student, "challengeResponses", "daily-1_student")));
