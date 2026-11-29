@@ -65,6 +65,12 @@ assert.match(rules, /get\(\/databases\/\$\(database\)\/documents\/teacherConvers
   "Messages must use the exact participant list of their conversation.");
 assert.match(rules, /request\.resource\.data\.read is bool/,
   "Notification read state must be boolean.");
+assert.match(teacherDashboard, /runTransaction\(db,async transaction=>\{const profile=await transaction\.get\(profileRef\)/,
+  "Teacher class creation must enforce class limits transactionally.");
+assert.match(rules, /classCount<=resource\.data\.get\("maxClasses",10\)/,
+  "Firestore must enforce the teacher class subscription limit.");
+assert.match(teacherDashboard, /academySlug:teacher\.academySlug/,
+  "Teacher-created classes and invitation records must be tied to their academy.");
 assert.match(teacherDashboard, /maxUses/,
   "Teacher dashboard must configure invite redemption limits.");
 assert.match(teacherDashboard, /g\.classId!==c\.id/,
