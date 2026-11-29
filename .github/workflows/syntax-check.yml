@@ -31,5 +31,5 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
             count=$((count + 1))
-          done < <(find . -type f -name '*.js' -not -path './.git/*' -print0)
+          done < <(find . -type f -name '*.js' -not -path './.git/*' -not -path './node_modules/*' -not -path './.firebase/*' -print0)
           echo "Validated $count JavaScript files."
