@@ -95,10 +95,12 @@ async function handleApi(request,url,env,origin){
    const membership=await firestoreDoc("academyMemberships/"+user.uid+"_"+teacherUid,user,env);
    if(!membership||str(membership,"status")!=="active"||str(membership,"classId")!==classId)throw new Error("هذه المحاضرة مخصصة لطلاب الصف المرتبط بعضويتك النشطة فقط.");
   }
-  const start=time(session,"startsAt"),duration=Number(field(session,"durationMinutes")?.integerValue||90);
-  if(start&&Date.now()<start-15*60*1000)throw new Error("المحاضرة لم يحن موعد فتحها بعد.");
-  if(start&&Date.now()>start+(duration+30)*60*1000)throw new Error("انتهى وقت الانضمام لهذه المحاضرة.");
-  if(str(session,"status")==="ended")throw new Error("أنهى المدرس هذه المحاضرة.");
+  const start=time(session,"startsAt"),duration=Number(field(session,"durationMinutes")?.integerValue||90),sessionStatus=str(session,"status");
+  if(!Number.isFinite(start))throw new Error("موعد المحاضرة غير مضبوط. اطلب من المدرس إعادة جدولتها.");
+  if(!Number.isFinite(duration)||duration<15||duration>240)throw new Error("مدة المحاضرة غير صحيحة.");
+  if(sessionStatus==="ended")throw new Error("أنهى المدرس هذه المحاضرة.");
+  if(Date.now()<start-15*60*1000)throw new Error("المحاضرة لم يحن موعد فتحها بعد.");
+  if(Date.now()>start+(duration+30)*60*1000)throw new Error("انتهى وقت الانضمام لهذه المحاضرة.");
   const roomName="bawabet-"+meetingId;
   const token=await livekitToken({identity:user.uid,name:body.displayName||user.name,roomName,canPublish:isTeacher,teacher:isTeacher},env);
   return json({token,serverUrl:env.LIVEKIT_WS_URL,roomName,title:str(session,"title"),role:isTeacher?"teacher":"student",displayName:String(body.displayName||user.name).slice(0,80)},200,headers);
@@ -108,8 +110,14 @@ async function handleApi(request,url,env,origin){
   if(!/^[A-Za-z0-9_-]{10,150}$/.test(sessionId)||!/^[A-Za-z0-9_-]{10,150}$/.test(studentUid))throw new Error("بيانات المشاركة غير صحيحة.");
   const session=await firestoreDoc("teacherLiveSessions/"+sessionId,user,env);
   if(!session||str(session,"teacherUid")!==user.uid)throw new Error("إدارة المشاركات متاحة لمدرس المحاضرة فقط.");
+  if(str(session,"provider")!=="livekit"||str(session,"status")==="ended")throw new Error("هذه المحاضرة غير متاحة لإدارة المشاركات.");
+  const classId=str(session,"classId"),meetingId=str(session,"meetingId");
+  if(!classId||!/^[A-Za-z0-9_-]{10,150}$/.test(meetingId))throw new Error("بيانات قاعة المحاضرة غير مكتملة.");
+  if(studentUid===user.uid)throw new Error("لا يمكن تغيير صلاحيات المدرس من قائمة الطلاب.");
+  const membership=await firestoreDoc("academyMemberships/"+studentUid+"_"+user.uid,user,env);
+  if(!membership||str(membership,"status")!=="active"||str(membership,"classId")!==classId)throw new Error("هذا الحساب ليس طالبًا نشطًا في صف المحاضرة.");
   await activeTeacher(user.uid,user,env);
-  const roomName="bawabet-"+str(session,"meetingId");
+  const roomName="bawabet-"+meetingId;
   await livekitAdminRequest(env,roomName,studentUid,{canPublish:allow,canSubscribe:true,canPublishData:true,canPublishSources:allow?["camera","microphone"]:[]});
   return json({success:true,allowed:allow},200,headers);
  }
