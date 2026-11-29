@@ -83,7 +83,7 @@ const liveWorker = read("cloudflare/live-storage-api.js");
 const liveRoom = read("js/live-room.js");
 assert.match(liveWorker, /url\.pathname==="\/api\/live\/join"/,
   "LiveKit join must use the authenticated Worker endpoint.");
-assert.match(liveWorker, /membership[\s\S]*?classId\)\)!==classId/,
+assert.match(liveWorker, /str\(membership,"classId"\)!==classId/,
   "LiveKit join must verify the student's active class membership.");
 assert.match(liveWorker, /url\.pathname==="\/api\/live\/permissions"[\s\S]*?str\(session,"teacherUid"\)!==user\.uid/,
   "Only the owning teacher may approve or revoke student publishing.");
