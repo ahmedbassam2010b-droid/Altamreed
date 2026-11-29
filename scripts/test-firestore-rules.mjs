@@ -60,6 +60,21 @@ async function seed() {
     await setDoc(doc(db, "academyProfiles", "teacher-academy"), {
       teacherUid: "teacher", slug: "teacher-academy", studentCount: 1, maxStudents: 2, classCount: 2, maxClasses: 3
     });
+    await setDoc(doc(db, "teachers", "teacher-expired"), {
+      uid: "teacher-expired", active: true, status: "active",
+      subscriptionStartAt: future, subscriptionEndAt: future
+    });
+    await setDoc(doc(db, "teacherClasses", "class-expired"), {
+      teacherUid: "teacher-expired", name: "Expired Class", active: true
+    });
+    await setDoc(doc(db, "academyMemberships", "student_teacher-expired"), {
+      studentUid: "student", teacherUid: "teacher-expired", classId: "class-expired",
+      groupId: "", status: "active", inviteCode: "seed-expired", joinedAt: stamp
+    });
+    await setDoc(doc(db, "teacherContent", "content-expired"), {
+      teacherUid: "teacher-expired", classId: "class-expired", subjectId: "none",
+      title: "Expired", active: true, body: "Expired subscription content"
+    });
     await setDoc(doc(db, "teachers", "teacher-two"), {
       uid: "teacher-two", active: true, status: "active",
       subscriptionStartAt: past, subscriptionEndAt: future
@@ -201,8 +216,17 @@ async function testAcademyIsolationAndExams() {
   await assertSucceeds(getDoc(doc(student, "teacherExamAttempts", "exam-a_student")));
   await assertSucceeds(getDoc(doc(student, "teacherConversations", "student_teacher")));
   await assertSucceeds(getDoc(doc(student, "teacherDailyAttendance", "student_teacher_2026-11-29")));
+  await assertSucceeds(setDoc(doc(student, "teacherDailyAttendance", "student_teacher_2026-11-29"), {
+    studentUid: "student", teacherUid: "teacher", classId: "class-a",
+    className: "Class A", dateKey: "2026-11-29", status: "present",
+    source: "student-self-checkin", checkedInAt: stamp
+  }));
+  await assertFails(updateDoc(doc(student, "teacherDailyAttendance", "student_teacher_2026-11-29"), {
+    status: "absent"
+  }));
   await assertSucceeds(getDoc(doc(student, "teacherContent", "content-a")));
   await assertFails(getDoc(doc(student, "teacherContent", "content-b")));
+  await assertFails(getDoc(doc(student, "teacherContent", "content-expired")));
   await assertSucceeds(getDoc(doc(student, "teacherPosts", "post-a")));
   await assertFails(getDoc(doc(student, "teacherPosts", "post-b")));
   await assertSucceeds(getDoc(doc(student, "teacherLiveSessions", "live-a")));
