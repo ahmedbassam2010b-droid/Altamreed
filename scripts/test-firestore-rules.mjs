@@ -38,7 +38,7 @@ async function seed() {
     await setDoc(doc(db, "challengeAnswerKeys", "daily-1"), { correctIndex: 1 });
 
     await setDoc(doc(db, "teachers", "teacher"), {
-      uid: "teacher", active: true, status: "active",
+      uid: "teacher", academySlug: "teacher-academy", active: true, status: "active",
       subscriptionStartAt: past, subscriptionEndAt: future
     });
     await setDoc(doc(db, "teacherClasses", "class-a"), {
@@ -76,7 +76,7 @@ async function seed() {
       title: "Expired", active: true, body: "Expired subscription content"
     });
     await setDoc(doc(db, "teachers", "teacher-two"), {
-      uid: "teacher-two", active: true, status: "active",
+      uid: "teacher-two", academySlug: "academy-two", active: true, status: "active",
       subscriptionStartAt: past, subscriptionEndAt: future
     });
     await setDoc(doc(db, "teacherClasses", "class-c"), {
