@@ -56,7 +56,7 @@ async function livekitAdminRequest(env,roomName,identity,permission){
 }
 
 async function livekitDeleteRoom(env,roomName){
- const token=await livekitToken({identity:"bawabet-moderator",name:"Bawabet Moderator",roomName,canPublish:false,admin:true},env);
+ const token=await livekitToken({identity:"bawabet-moderator",name:"Bawabet Moderator",roomName,canPublish:false,admin:true,ttlSeconds:300},env);
  const base=String(env.LIVEKIT_API_URL||"").replace(/\/$/,"");
  if(!base)throw new Error("لم يتم ضبط LIVEKIT_API_URL على Worker.");
  const response=await fetch(base+"/twirp/livekit.RoomService/DeleteRoom",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({room:roomName})});
