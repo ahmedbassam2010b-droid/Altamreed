@@ -64,6 +64,12 @@ assert.match(rules, /resource\.data\.status=="submitted"[\s\S]*?request\.resourc
   "Teacher exam attempts may be graded only once.");
 assert.match(rules, /get\(\/databases\/\$\(database\)\/documents\/teacherConversations\/\$\(request\.resource\.data\.conversationId\)\)\.data\.participantUids==request\.resource\.data\.participantUids/,
   "Messages must use the exact participant list of their conversation.");
+assert.match(rules, /participantUids\.size\(\)==2/,
+  "Academy conversations must be limited to the teacher and the enrolled student.");
+assert.match(teacherDashboard, /تحديد كمقروء/,
+  "Teachers must be able to mark notifications as read.");
+assert.match(studentAcademy, /تحديد كمقروء/,
+  "Academy students must be able to mark notifications as read.");
 assert.match(rules, /request\.resource\.data\.read is bool/,
   "Notification read state must be boolean.");
 assert.match(teacherDashboard, /runTransaction\(db,async transaction=>\{const profile=await transaction\.get\(profileRef\)/,
