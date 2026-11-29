@@ -81,6 +81,7 @@ async function connect(user){
  const {Room,RoomEvent,Track}=await import("https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/+esm");
  room=new Room({adaptiveStream:true,dynacast:true,stopLocalTrackOnUnpublish:true});
  room.on(RoomEvent.Connected,()=>{status(role==="teacher"?"أنت داخل الفصل بصلاحيات المدرس.":"تم دخول المحاضرة بنجاح.");$("liveParticipantCount").textContent=String(room.numParticipants+1);});
+ room.on(RoomEvent.AudioPlaybackStatusChanged,()=>{$("liveEnableAudio").hidden=room.canPlaybackAudio;});
  room.on(RoomEvent.LocalTrackPublished,(publication)=>{
   if(!publication.track||publication.kind!==Track.Kind.Video)return;
   const isScreen=publication.source===Track.Source.ScreenShare;
@@ -117,6 +118,7 @@ async function connect(user){
   else if(role==="student"){$("liveStudentSpeakerControls").hidden=true;status("تم إيقاف صلاحية المشاركة من المدرس.");}
  });
  await room.connect(result.serverUrl,result.token);
+ $("liveEnableAudio").hidden=room.canPlaybackAudio;
  $("liveTitle").textContent=result.title||"المحاضرة المباشرة";
  $("liveParticipantCount").textContent=String(room.numParticipants+1);
  $("liveTeacherMediaControls").hidden=role!=="teacher";
