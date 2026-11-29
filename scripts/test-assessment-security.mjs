@@ -78,3 +78,27 @@ assert.match(studentAcademy, /where\("classId","==",m\.classId\)/,
 assert.match(studentAcademy, /!u\.emailVerified/,
   "Unverified accounts must not access academy student pages.");
 console.log("Academy isolation and invitation checks passed.");
+
+const liveWorker = read("cloudflare/live-storage-api.js");
+const liveRoom = read("js/live-room.js");
+assert.match(liveWorker, /url\.pathname==="\/api\/live\/join"/,
+  "LiveKit join must use the authenticated Worker endpoint.");
+assert.match(liveWorker, /membership[\s\S]*?classId\)\)!==classId/,
+  "LiveKit join must verify the student's active class membership.");
+assert.match(liveWorker, /url\.pathname==="\/api\/live\/permissions"[\s\S]*?str\(session,"teacherUid"\)!==user\.uid/,
+  "Only the owning teacher may approve or revoke student publishing.");
+assert.match(liveWorker, /url\.pathname==="\/api\/live\/end"[\s\S]*?str\(session,"teacherUid"\)!==user\.uid[\s\S]*?markSessionEnded[\s\S]*?livekitDeleteRoom/,
+  "Only the owning teacher may end a LiveKit session.");
+assert.match(liveWorker, /exp:now\+ttlSeconds/,
+  "LiveKit access token duration must be explicit and configurable.");
+assert.doesNotMatch(liveWorker, /JAAS_APP_ID|jaasToken/,
+  "The active live API must not depend on the old JaaS token path.");
+assert.match(liveRoom, /destinationIdentities/,
+  "A denied raised-hand request must be sent to the requesting student only.");
+assert.match(liveRoom, /hand-denied/,
+  "Students must receive feedback when their raised-hand request is declined.");
+assert.match(liveRoom, /liveEnd/,
+  "The teacher live-room UI must expose the end-session action.");
+assert.match(liveRoom, /liveScreen/,
+  "The teacher live-room UI must expose screen sharing.");
+console.log("LiveKit authorization and classroom UI checks passed.");
