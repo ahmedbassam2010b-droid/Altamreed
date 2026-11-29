@@ -360,6 +360,11 @@ async function testAcademyMessaging() {
     participantUids: ["student", "teacher"], lastMessage: "Hello",
     createdAt: stamp, updatedAt: stamp
   }));
+  await assertFails(setDoc(doc(student, "teacherConversations", "student_teacher_outsider"), {
+    teacherUid: "teacher", studentUid: "student",
+    participantUids: ["student", "teacher", "outsider"], lastMessage: "Leak",
+    createdAt: stamp, updatedAt: stamp
+  }));
   await assertSucceeds(setDoc(doc(student, "teacherMessages", "message-1"), {
     conversationId, teacherUid: "teacher", studentUid: "student",
     senderUid: "student", participantUids: ["student", "teacher"],
@@ -373,6 +378,15 @@ async function testAcademyMessaging() {
   await assertFails(getDoc(doc(outsider, "teacherMessages", "message-1")));
   await assertSucceeds(updateDoc(doc(teacher, "teacherNotifications", "notice-1"), { read: true }));
   await assertFails(updateDoc(doc(teacher, "teacherNotifications", "notice-1"), { read: "yes" }));
+  await assertSucceeds(setDoc(doc(teacher, "teacherNotifications", "notice-student"), {
+    recipientUid: "student", senderUid: "teacher", teacherUid: "teacher",
+    title: "Teacher reply", body: "New message", conversationId, read: false, createdAt: stamp
+  }));
+  await assertSucceeds(updateDoc(doc(student, "teacherNotifications", "notice-student"), { read: true }));
+  await assertFails(setDoc(doc(student, "teacherNotifications", "self-notice"), {
+    recipientUid: "student", senderUid: "student", teacherUid: "teacher",
+    title: "Invalid", body: "Invalid", conversationId, read: false, createdAt: stamp
+  }));
 }
 
 try {
