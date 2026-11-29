@@ -191,6 +191,20 @@ async function testCoreAssessments() {
 async function testAcademyIsolationAndExams() {
   const student = env.authenticatedContext("student").firestore();
   const teacher = env.authenticatedContext("teacher").firestore();
+  const memberRef = doc(teacher, "academyMemberships", "student_teacher");
+  const profileRef = doc(teacher, "academyProfiles", "teacher-academy");
+  await assertSucceeds(runTransaction(teacher, async tx => {
+    const profile = await tx.get(profileRef);
+    tx.update(profileRef, { studentCount: profile.data().studentCount - 1, updatedAt: stamp });
+    tx.update(memberRef, { status: "suspended", updatedAt: stamp });
+  }));
+  await assertFails(getDoc(doc(student, "teacherContent", "content-a")));
+  await assertSucceeds(runTransaction(teacher, async tx => {
+    const profile = await tx.get(profileRef);
+    tx.update(profileRef, { studentCount: profile.data().studentCount + 1, updatedAt: stamp });
+    tx.update(memberRef, { status: "active", updatedAt: stamp });
+  }));
+  await assertSucceeds(getDoc(doc(student, "teacherContent", "content-a")));
   await assertSucceeds(runTransaction(teacher, async tx => {
     const profileRef = doc(teacher, "academyProfiles", "teacher-academy");
     const profile = await tx.get(profileRef);
