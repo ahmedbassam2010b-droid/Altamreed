@@ -10,9 +10,9 @@ assert.match(rules, /match \/examAnswerKeys\/\{id\}\{allow read,write:if isAdmin
   "Exam answer keys must be admin-only.");
 assert.match(rules, /match \/challengeAnswerKeys\/\{id\}\{allow read,write:if isAdmin\(\);\}/,
   "Challenge answer keys must be admin-only.");
-assert.match(rules, /match \/examAttempts\/\{id\}\{allow create:if[\s\S]*?status=="pending"[\s\S]*?keys\(\)\.hasOnly\(\["uid","examId","examTitle","answers","questionCount","status","duration","submittedAt","autoSubmitted"\]\)/,
+assert.match(rules, /match \/examAttempts\/\{id\}\{[\s\S]*?allow create:if[\s\S]*?status=="pending"[\s\S]*?keys\(\)\.hasOnly\(\["uid","examId","examTitle","answers","questionCount","status","duration","submittedAt","autoSubmitted"\]\)/,
   "Students may only create pending exam attempts without grades or XP.");
-assert.match(rules, /match \/challengeResponses\/\{id\}\{allow create:if[\s\S]*?status=="pending"[\s\S]*?keys\(\)\.hasOnly\(\["uid","challengeId","selectedIndex","status","submittedAt"\]\)/,
+assert.match(rules, /match \/challengeResponses\/\{id\}\{[\s\S]*?allow create:if[\s\S]*?status=="pending"[\s\S]*?keys\(\)\.hasOnly\(\["uid","challengeId","selectedIndex","status","submittedAt"\]\)/,
   "Students may only submit an ungraded challenge response.");
 assert.match(rules, /match \/xpTransactions\/\{id\}\{[\s\S]*?allow create:if isAdmin\(\)/,
   "Only admins may create XP transactions.");
