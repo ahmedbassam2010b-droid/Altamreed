@@ -91,7 +91,7 @@ async function connect(user){
   if(publication.source===Track.Source.ScreenShare){removeTile(user.uid+"-screen");updateControl("screen",false);}
  });
  room.on(RoomEvent.ParticipantConnected,p=>{$("liveParticipantCount").textContent=String(room.numParticipants+1);addMessage("النظام",(p.name||p.identity)+" انضم للمحاضرة.","system");});
- room.on(RoomEvent.ParticipantDisconnected,p=>{$("liveParticipantCount").textContent=String(room.numParticipants+1);removeTile(p.identity);removeTile(p.identity+"-screen");});
+ room.on(RoomEvent.ParticipantDisconnected,p=>{$("liveParticipantCount").textContent=String(room.numParticipants+1);pendingHands.delete(p.identity);renderHands();removeTile(p.identity);removeTile(p.identity+"-screen");});
  room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
   if(track.kind===Track.Kind.Video){
    const isScreen=publication.source===Track.Source.ScreenShare;
@@ -152,6 +152,7 @@ $("liveEnd")?.addEventListener("click",async()=>{
   setTimeout(()=>{location.href=$("backLink").href;},700);
  }catch(error){button.disabled=false;status(error.message||"تعذر إنهاء المحاضرة.",true);}
 });
+$("liveEnableAudio")?.addEventListener("click",async()=>{try{if(!room)throw new Error("لم يتم الاتصال بالفصل بعد.");await room.startAudio();$("liveEnableAudio").hidden=true;status("تم تفعيل صوت المحاضرة.");}catch(error){status(error.message||"تعذر تفعيل الصوت. حاول مرة أخرى.",true);}});
 $("liveLeave")?.addEventListener("click",leaveRoom);
 window.addEventListener("pagehide",()=>{try{room?.disconnect();}catch{}});
 if(!sessionId)status("رابط المحاضرة غير مكتمل.",true);
