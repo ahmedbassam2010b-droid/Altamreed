@@ -118,6 +118,7 @@ async function connect(user){
  $("liveParticipantCount").textContent=String(room.numParticipants+1);
  $("liveTeacherMediaControls").hidden=role!=="teacher";
  $("liveTeacherTools").hidden=role!=="teacher";
+  $("liveTeacherEndControls").hidden=role!=="teacher";
  $("liveRaiseHand").hidden=role==="teacher";
  $("liveStudentSpeakerControls").hidden=true;
  updateControl("mic",false);updateControl("camera",false);updateControl("screen",false);
@@ -135,6 +136,18 @@ $("liveRaiseHand")?.addEventListener("click",async()=>{
 $("liveChatForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const input=$("liveChatInput"),message=input.value.trim();if(!message)return;
  try{await sendData({type:"chat",message:message.slice(0,500)});addMessage("أنت",message);input.value="";}catch(error){status(error.message,true);}
+});
+$("liveEnd")?.addEventListener("click",async()=>{
+ if(role!=="teacher"||!sessionId)return;
+ const button=$("liveEnd");
+ if(!confirm("هل تريد إنهاء المحاضرة وإخراج جميع المشاركين؟"))return;
+ button.disabled=true;
+ try{
+  const result=await api("/api/live/end",{sessionId});
+  status(result.roomClosed===false?"تم إنهاء المحاضرة، لكن تعذر إغلاق اتصال الخادم تلقائيًا.":"تم إنهاء المحاضرة وإغلاق القاعة للجميع.");
+  await room?.disconnect();
+  setTimeout(()=>{location.href=$("backLink").href;},700);
+ }catch(error){button.disabled=false;status(error.message||"تعذر إنهاء المحاضرة.",true);}
 });
 $("liveLeave")?.addEventListener("click",leaveRoom);
 window.addEventListener("pagehide",()=>{try{room?.disconnect();}catch{}});
