@@ -166,6 +166,12 @@ async function testAcademyIsolationAndExams() {
   await assertFails(getDoc(doc(student, "teacherPosts", "post-b")));
   await assertSucceeds(getDoc(doc(student, "teacherLiveSessions", "live-a")));
   await assertFails(getDoc(doc(student, "teacherLiveSessions", "live-b")));
+  await assertSucceeds(updateDoc(doc(teacher, "teacherLiveSessions", "live-a"), {
+    status: "ended", endedAt: stamp
+  }));
+  await assertFails(updateDoc(doc(student, "teacherLiveSessions", "live-a"), {
+    status: "ended", endedAt: stamp
+  }));
   await assertFails(getDoc(doc(student, "teacherExamAnswerKeys", "exam-a")));
   await assertSucceeds(getDoc(doc(teacher, "teacherExamAnswerKeys", "exam-a")));
 
