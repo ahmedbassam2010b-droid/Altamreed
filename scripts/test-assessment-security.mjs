@@ -89,6 +89,8 @@ assert.match(liveWorker, /url\.pathname==="\/api\/live\/permissions"[\s\S]*?str\
   "Only the owning teacher may approve or revoke student publishing.");
 assert.match(liveWorker, /url\.pathname==="\/api\/live\/end"[\s\S]*?str\(session,"teacherUid"\)!==user\.uid[\s\S]*?markSessionEnded[\s\S]*?livekitDeleteRoom/,
   "Only the owning teacher may end a LiveKit session.");
+assert.match(liveWorker, /canPublish:!!canPublish[\s\S]*?teacher\?\{canPublishSources:[\s\S]*?\}:\{\}/,
+  "Student LiveKit tokens must not grant publish sources before approval.");
 assert.match(liveWorker, /exp:now\+ttlSeconds/,
   "LiveKit access token duration must be explicit and configurable.");
 assert.doesNotMatch(liveWorker, /JAAS_APP_ID|jaasToken/,
