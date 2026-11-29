@@ -1,0 +1,23 @@
+name: Live classroom code checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/self-hosted-livekit-classrooms]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check cloudflare/live-storage-api.js
+          node --check js/live-room.js
+          node --check js/teacher-dashboard.js
