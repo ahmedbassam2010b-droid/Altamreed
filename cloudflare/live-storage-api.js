@@ -55,6 +55,24 @@ async function livekitAdminRequest(env,roomName,identity,permission){
  return data;
 }
 
+async function livekitDeleteRoom(env,roomName){
+ const token=await livekitToken({identity:"bawabet-moderator",name:"Bawabet Moderator",roomName,canPublish:false,admin:true},env);
+ const base=String(env.LIVEKIT_API_URL||"").replace(/\/$/,"");
+ if(!base)throw new Error("لم يتم ضبط LIVEKIT_API_URL على Worker.");
+ const response=await fetch(base+"/twirp/livekit.RoomService/DeleteRoom",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({room:roomName})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.message||"تعذر إغلاق غرفة البث على الخادم.");
+ return data;
+}
+
+async function markSessionEnded(sessionId,user,env){
+ const base="https://firestore.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents/teacherLiveSessions/"+encodeURIComponent(sessionId);
+ const url=base+"?updateMask.fieldPaths=status&updateMask.fieldPaths=endedAt";
+ const response=await fetch(url,{method:"PATCH",headers:{authorization:"Bearer "+user.token,"content-type":"application/json"},body:JSON.stringify({fields:{status:{stringValue:"ended"},endedAt:{timestampValue:new Date().toISOString()}}})});
+ if(!response.ok)throw new Error("تعذر حفظ حالة إنهاء المحاضرة في Firestore.");
+ return response.json();
+}
+
 function safeName(name){return String(name||"file").normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-100)||"file";}
 async function signTicket(key,exp,env){
  const secret=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.DOWNLOAD_SIGNING_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -120,6 +138,21 @@ async function handleApi(request,url,env,origin){
   const roomName="bawabet-"+meetingId;
   await livekitAdminRequest(env,roomName,studentUid,{canPublish:allow,canSubscribe:true,canPublishData:true,canPublishSources:allow?["camera","microphone"]:[]});
   return json({success:true,allowed:allow},200,headers);
+ }
+ if(url.pathname==="/api/live/end"&&request.method==="POST"){
+  const user=await authenticate(request,env),body=await request.json(),sessionId=String(body.sessionId||"");
+  if(!/^[A-Za-z0-9_-]{10,150}$/.test(sessionId))throw new Error("بيانات المحاضرة غير صحيحة.");
+  const session=await firestoreDoc("teacherLiveSessions/"+sessionId,user,env);
+  if(!session||str(session,"teacherUid")!==user.uid)throw new Error("إنهاء المحاضرة متاح لمدرسها فقط.");
+  if(str(session,"provider")!=="livekit")throw new Error("هذه المحاضرة ليست على نظام LiveKit.");
+  if(str(session,"status")==="ended")return json({success:true,alreadyEnded:true},200,headers);
+  const meetingId=str(session,"meetingId");
+  if(!/^[A-Za-z0-9_-]{10,150}$/.test(meetingId))throw new Error("بيانات قاعة المحاضرة غير مكتملة.");
+  await activeTeacher(user.uid,user,env);
+  await markSessionEnded(sessionId,user,env);
+  let roomClosed=true;
+  try{await livekitDeleteRoom(env,"bawabet-"+meetingId);}catch(error){roomClosed=false;}
+  return json({success:true,roomClosed},200,headers);
  }
  if(url.pathname==="/api/files/start"&&request.method==="POST"){
   const user=await authenticate(request,env),body=await request.json();
