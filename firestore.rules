@@ -87,6 +87,7 @@ service cloud.firestore {
   function academyOwner(teacherUid){return teacherActive() && request.auth.uid==teacherUid;}
   function academyLinked(teacherUid){return signedIn() && exists(/databases/$(database)/documents/academyMemberships/$(request.auth.uid+"_"+teacherUid)) && get(/databases/$(database)/documents/academyMemberships/$(request.auth.uid+"_"+teacherUid)).data.get("status","")=="active";}
   function academyMember(teacherUid){return academyLinked(teacherUid) && teacherAccountActive(teacherUid);}
+  function academyMemberOfClass(teacherUid,classId){return academyMember(teacherUid)&&get(/databases/$(database)/documents/academyMemberships/$(request.auth.uid+"_"+teacherUid)).data.classId==classId;}
   // Public academy branding directory. Only the owning active teacher may edit branding; ownership and slug stay immutable.
   match /academyProfiles/{slug}{
    allow read:if true;
@@ -107,14 +108,16 @@ service cloud.firestore {
    allow update,delete:if academyOwner(resource.data.teacherUid);
   }
   match /teacherGroups/{id}{
-   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMember(resource.data.teacherUid);
-   allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid;
-   allow update,delete:if academyOwner(resource.data.teacherUid);
+   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMemberOfClass(resource.data.teacherUid,resource.data.classId);
+   allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid&&exists(/databases/$(database)/documents/teacherClasses/$(request.resource.data.classId))&&get(/databases/$(database)/documents/teacherClasses/$(request.resource.data.classId)).data.teacherUid==request.auth.uid;
+   allow update:if academyOwner(resource.data.teacherUid)&&request.resource.data.teacherUid==resource.data.teacherUid&&request.resource.data.classId==resource.data.classId&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","active","updatedAt"]);
+   allow delete:if academyOwner(resource.data.teacherUid);
   }
   match /teacherSubjects/{id}{
-   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMember(resource.data.teacherUid);
-   allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid;
-   allow update,delete:if academyOwner(resource.data.teacherUid);
+   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMemberOfClass(resource.data.teacherUid,resource.data.classId);
+   allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid&&exists(/databases/$(database)/documents/teacherClasses/$(request.resource.data.classId))&&get(/databases/$(database)/documents/teacherClasses/$(request.resource.data.classId)).data.teacherUid==request.auth.uid;
+   allow update:if academyOwner(resource.data.teacherUid)&&request.resource.data.teacherUid==resource.data.teacherUid&&request.resource.data.classId==resource.data.classId&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","description","active","updatedAt"]);
+   allow delete:if academyOwner(resource.data.teacherUid);
   }
   match /academyInvites/{code}{
    allow read:if isAdmin()||(signedIn()&&resource.data.get("active",false)==true&&resource.data.expiresAt>request.time&&(!resource.data.keys().hasAny(["maxUses"])||resource.data.get("maxUses",0)==0||resource.data.get("uses",0)<resource.data.maxUses)&&teacherAccountActive(resource.data.teacherUid));
@@ -130,10 +133,11 @@ service cloud.firestore {
   match /teacherContent/{id}{
    allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||(academyMember(resource.data.teacherUid)&&resource.data.get("active",false)==true&&resource.data.classId==get(/databases/$(database)/documents/academyMemberships/$(request.auth.uid+"_"+resource.data.teacherUid)).data.classId);
    allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid;
-   allow update,delete:if academyOwner(resource.data.teacherUid);
+   allow update:if academyOwner(resource.data.teacherUid)&&request.resource.data.teacherUid==resource.data.teacherUid&&request.resource.data.classId==resource.data.classId&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(["title","type","url","storageKey","fileName","fileType","fileSize","body","publishedAt","hideAt","active","manuallyHidden","updatedAt"]);
+   allow delete:if academyOwner(resource.data.teacherUid);
   }
   match /teacherExams/{id}{
-   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||(academyMember(resource.data.teacherUid)&&resource.data.get("published",false)==true);
+   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||(academyMemberOfClass(resource.data.teacherUid,resource.data.classId)&&resource.data.get("published",false)==true);
    allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid;
    allow update:if academyOwner(resource.data.teacherUid)&&request.resource.data.teacherUid==resource.data.teacherUid&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(["published","status","publishedAt","updatedAt"]);
    allow delete:if academyOwner(resource.data.teacherUid);
@@ -173,7 +177,7 @@ service cloud.firestore {
    allow delete:if isAdmin();
   }
   match /teacherPosts/{id}{
-   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMember(resource.data.teacherUid);
+   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMemberOfClass(resource.data.teacherUid,resource.data.classId);
    allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid;
    allow update,delete:if academyOwner(resource.data.teacherUid);
   }
@@ -205,7 +209,7 @@ service cloud.firestore {
    allow delete:if isAdmin();
   }
   match /teacherLiveSessions/{id}{
-   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMember(resource.data.teacherUid);
+   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMemberOfClass(resource.data.teacherUid,resource.data.classId);
    allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid;
    allow update,delete:if academyOwner(resource.data.teacherUid);
   }
