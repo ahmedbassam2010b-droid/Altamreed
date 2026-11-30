@@ -1,0 +1,23 @@
+name: Live Server Kit Checks
+
+on:
+  push:
+    branches:
+      - feat/bawabet-owned-live-server-kit
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check shell syntax
+        run: |
+          bash -n live-server/scripts/prepare.sh
+          bash -n live-server/scripts/preflight.sh
+          bash -n live-server/scripts/healthcheck.sh
+      - name: Check server kit integration
+        run: npm run test:live-server

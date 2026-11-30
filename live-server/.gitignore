@@ -1,0 +1,8 @@
+# LiveKit generator output may include private API credentials and deployment details.
+*.yaml
+*.yml
+*.env
+.env.*
+!*.example
+init_script.sh
+cloud-init.yaml
