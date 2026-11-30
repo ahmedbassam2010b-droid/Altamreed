@@ -116,7 +116,7 @@ service cloud.firestore {
    allow delete:if academyOwner(resource.data.teacherUid);
   }
   match /teacherSubjects/{id}{
-   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||academyMemberOfClass(resource.data.teacherUid,resource.data.classId);
+   allow read:if isAdmin()||academyOwner(resource.data.teacherUid)||(academyMemberOfClass(resource.data.teacherUid,resource.data.classId)&&academySubjectAllowed(resource.data.teacherUid,resource.data.subjectId));
    allow create:if academyOwner(request.resource.data.teacherUid)&&request.resource.data.teacherUid==request.auth.uid&&exists(/databases/$(database)/documents/teacherClasses/$(request.resource.data.classId))&&get(/databases/$(database)/documents/teacherClasses/$(request.resource.data.classId)).data.teacherUid==request.auth.uid;
    allow update:if academyOwner(resource.data.teacherUid)&&request.resource.data.teacherUid==resource.data.teacherUid&&request.resource.data.classId==resource.data.classId&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","description","active","updatedAt"]);
    allow delete:if academyOwner(resource.data.teacherUid);
