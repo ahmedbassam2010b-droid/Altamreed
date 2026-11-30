@@ -33,18 +33,46 @@ async function activeTeacher(uid,user,env){
 }
 function b64url(bytes){let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");}
 function base64urlJson(value){return b64url(new TextEncoder().encode(JSON.stringify(value)));}
-async function jaasToken({uid,name,roomName,moderator},env){
- const appId=env.JAAS_APP_ID,keyId=env.JAAS_KEY_ID,raw=env.JAAS_PRIVATE_KEY;
- if(!appId||!keyId||!raw)throw new Error("إعداد Jitsi as a Service غير مكتمل على Worker.");
- const pem=raw.replace(/\\n/g,"\n").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
- let keyBytes;try{keyBytes=Uint8Array.from(atob(pem),c=>c.charCodeAt(0));}catch{throw new Error("مفتاح JaaS الخاص غير صالح. أعد نسخه بصيغة PEM PKCS8.");}
- let privateKey;try{privateKey=await crypto.subtle.importKey("pkcs8",keyBytes,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);}catch{throw new Error("تعذر قراءة المفتاح الخاص. تأكد أنه PEM بصيغة PKCS8.");}
- const now=Math.floor(Date.now()/1000),header={alg:"RS256",kid:appId+"/"+keyId,typ:"JWT"};
- const payload={aud:"jitsi",iss:"chat",sub:appId,room:roomName,exp:now+7200,nbf:now-10,context:{user:{id:uid,name:String(name||"مستخدم").slice(0,80),...(moderator?{moderator:"true"}:{})},features:{livestreaming:false,recording:false,transcription:false,"outbound-call":false}}};
- const unsigned=base64urlJson(header)+"."+base64urlJson(payload);
- const signature=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",privateKey,new TextEncoder().encode(unsigned));
- return unsigned+"."+b64url(new Uint8Array(signature));
+async function livekitToken({identity,name,roomName,canPublish,teacher,admin=false,roomCreate=false,ttlSeconds=21600},env){
+ const apiKey=env.LIVEKIT_API_KEY,secret=env.LIVEKIT_API_SECRET;
+ if(!apiKey||!secret)throw new Error("إعداد خادم البث المستضاف غير مكتمل على Worker.");
+ const enc=new TextEncoder();
+ const b64url=bytes=>{let s="";for(const x of bytes)s+=String.fromCharCode(x);return btoa(s).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");};
+ const part=value=>b64url(enc.encode(JSON.stringify(value)));
+ const now=Math.floor(Date.now()/1000),header=part({alg:"HS256",typ:"JWT"});
+ const payload=part({iss:apiKey,sub:identity,name:String(name||"مستخدم").slice(0,80),nbf:now-5,exp:now+ttlSeconds,video:{roomJoin:true,room:roomName,canPublish:!!canPublish,canSubscribe:true,canPublishData:true,...(teacher?{canPublishSources:["camera","microphone","screen_share","screen_share_audio"]}:{}),...(admin?{roomAdmin:true}:{}),...(roomCreate?{roomCreate:true}:{})}});
+ const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const input=header+"."+payload,signature=await crypto.subtle.sign("HMAC",key,enc.encode(input));
+ return input+"."+b64url(new Uint8Array(signature));
 }
+async function livekitAdminRequest(env,roomName,identity,permission){
+ const token=await livekitToken({identity:"bawabet-moderator",name:"Bawabet Moderator",roomName,canPublish:false,admin:true,roomCreate:true,ttlSeconds:300},env);
+ const base=String(env.LIVEKIT_API_URL||"").replace(/\/$/,"");
+ if(!base)throw new Error("لم يتم ضبط LIVEKIT_API_URL على Worker.");
+ const response=await fetch(base+"/twirp/livekit.RoomService/UpdateParticipant",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({room:roomName,identity,permission})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.message||"تعذر تحديث صلاحيات مشاركة الطالب.");
+ return data;
+}
+
+async function livekitDeleteRoom(env,roomName){
+ const token=await livekitToken({identity:"bawabet-moderator",name:"Bawabet Moderator",roomName,canPublish:false,admin:true,ttlSeconds:300},env);
+ const base=String(env.LIVEKIT_API_URL||"").replace(/\/$/,"");
+ if(!base)throw new Error("لم يتم ضبط LIVEKIT_API_URL على Worker.");
+ const response=await fetch(base+"/twirp/livekit.RoomService/DeleteRoom",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({room:roomName})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.message||"تعذر إغلاق غرفة البث على الخادم.");
+ return data;
+}
+
+async function markSessionEnded(sessionId,user,env){
+ const base="https://firestore.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents/teacherLiveSessions/"+encodeURIComponent(sessionId);
+ const url=base+"?updateMask.fieldPaths=status&updateMask.fieldPaths=endedAt";
+ const response=await fetch(url,{method:"PATCH",headers:{authorization:"Bearer "+user.token,"content-type":"application/json"},body:JSON.stringify({fields:{status:{stringValue:"ended"},endedAt:{timestampValue:new Date().toISOString()}}})});
+ if(!response.ok)throw new Error("تعذر حفظ حالة إنهاء المحاضرة في Firestore.");
+ return response.json();
+}
+
 function safeName(name){return String(name||"file").normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-100)||"file";}
 async function signTicket(key,exp,env){
  const secret=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.DOWNLOAD_SIGNING_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -61,7 +89,7 @@ async function verifyTicket(key,exp,sig,env){
 async function handleApi(request,url,env,origin){
  const headers=cors(origin);
  if(!env.FIREBASE_API_KEY||!env.FIREBASE_PROJECT_ID)throw new Error("إعدادات Firebase غير مكتملة على Worker.");
- if(url.pathname.startsWith("/api/live/")&&(!env.JAAS_APP_ID||!env.JAAS_KEY_ID||!env.JAAS_PRIVATE_KEY))throw new Error("إعداد Jitsi as a Service غير مكتمل على Worker.");
+ if(url.pathname.startsWith("/api/live/")&&(!env.LIVEKIT_API_KEY||!env.LIVEKIT_API_SECRET||!env.LIVEKIT_WS_URL||!env.LIVEKIT_API_URL))throw new Error("إعداد خادم البث LiveKit غير مكتمل على Worker.");
  if(url.pathname.startsWith("/api/files/")&&(!env.FILES||!env.DOWNLOAD_SIGNING_SECRET))throw new Error("إعداد تخزين R2 غير مكتمل على Worker.");
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(!allowedOrigin(origin))return json({error:"Origin not allowed"},403,headers);
@@ -69,7 +97,7 @@ async function handleApi(request,url,env,origin){
   const user=await authenticate(request,env),body=await request.json();
   await activeTeacher(user.uid,user,env);
   const meetingId=crypto.randomUUID().replace(/-/g,"");
-  return json({meetingId,provider:"jaas"},200,headers);
+  return json({meetingId,provider:"livekit"},200,headers);
  }
  if(url.pathname==="/api/live/join"&&request.method==="POST"){
   const user=await authenticate(request,env),body=await request.json(),sessionId=String(body.sessionId||"");
@@ -78,20 +106,53 @@ async function handleApi(request,url,env,origin){
   if(!session)throw new Error("المحاضرة غير موجودة.");
   const teacherUid=str(session,"teacherUid"),classId=str(session,"classId"),meetingId=str(session,"meetingId");
   if(!teacherUid||!classId||!meetingId)throw new Error("بيانات البث غير مكتملة.");
-  if(str(session,"provider")!=="jaas")throw new Error("هذه المحاضرة أُنشئت بنظام البث السابق. اطلب من المدرس جدولة محاضرة جديدة.");
-  await activeTeacher(teacherUid,user,env);
+  if(str(session,"provider")!=="livekit")throw new Error("هذه المحاضرة أُنشئت بنظام سابق. أنشئ محاضرة جديدة بنظام البث الحالي.");
   const isTeacher=user.uid===teacherUid;
+  if(isTeacher) await activeTeacher(teacherUid,user,env);
   if(!isTeacher){
    const membership=await firestoreDoc("academyMemberships/"+user.uid+"_"+teacherUid,user,env);
    if(!membership||str(membership,"status")!=="active"||str(membership,"classId")!==classId)throw new Error("هذه المحاضرة مخصصة لطلاب الصف المرتبط بعضويتك النشطة فقط.");
   }
-  const start=time(session,"startsAt"),duration=Number(field(session,"durationMinutes")?.integerValue||90);
-  if(start&&Date.now()<start-15*60*1000)throw new Error("المحاضرة لم يحن موعد فتحها بعد.");
-  if(start&&Date.now()>start+(duration+30)*60*1000)throw new Error("انتهى وقت الانضمام لهذه المحاضرة.");
-  if(str(session,"status")==="ended")throw new Error("أنهى المدرس هذه المحاضرة.");
-  const appId=env.JAAS_APP_ID,roomName=appId+"/"+meetingId;
-  const jwt=await jaasToken({uid:user.uid,name:body.displayName||user.name,roomName,moderator:isTeacher},env);
-  return json({jwt,appId,roomName,role:isTeacher?"teacher":"student",displayName:String(body.displayName||user.name).slice(0,80)},200,headers);
+  const start=time(session,"startsAt"),duration=Number(field(session,"durationMinutes")?.integerValue||90),sessionStatus=str(session,"status");
+  if(!Number.isFinite(start))throw new Error("موعد المحاضرة غير مضبوط. اطلب من المدرس إعادة جدولتها.");
+  if(!Number.isFinite(duration)||duration<15||duration>240)throw new Error("مدة المحاضرة غير صحيحة.");
+  if(sessionStatus==="ended")throw new Error("أنهى المدرس هذه المحاضرة.");
+  if(Date.now()<start-15*60*1000)throw new Error("المحاضرة لم يحن موعد فتحها بعد.");
+  if(Date.now()>start+(duration+30)*60*1000)throw new Error("انتهى وقت الانضمام لهذه المحاضرة.");
+  const roomName="bawabet-"+meetingId;
+  const token=await livekitToken({identity:user.uid,name:body.displayName||user.name,roomName,canPublish:isTeacher,teacher:isTeacher},env);
+  return json({token,serverUrl:env.LIVEKIT_WS_URL,roomName,title:str(session,"title"),role:isTeacher?"teacher":"student",displayName:String(body.displayName||user.name).slice(0,80)},200,headers);
+ }
+ if(url.pathname==="/api/live/permissions"&&request.method==="POST"){
+  const user=await authenticate(request,env),body=await request.json(),sessionId=String(body.sessionId||""),studentUid=String(body.studentUid||""),allow=body.allow===true;
+  if(!/^[A-Za-z0-9_-]{10,150}$/.test(sessionId)||!/^[A-Za-z0-9_-]{10,150}$/.test(studentUid))throw new Error("بيانات المشاركة غير صحيحة.");
+  const session=await firestoreDoc("teacherLiveSessions/"+sessionId,user,env);
+  if(!session||str(session,"teacherUid")!==user.uid)throw new Error("إدارة المشاركات متاحة لمدرس المحاضرة فقط.");
+  if(str(session,"provider")!=="livekit"||str(session,"status")==="ended")throw new Error("هذه المحاضرة غير متاحة لإدارة المشاركات.");
+  const classId=str(session,"classId"),meetingId=str(session,"meetingId");
+  if(!classId||!/^[A-Za-z0-9_-]{10,150}$/.test(meetingId))throw new Error("بيانات قاعة المحاضرة غير مكتملة.");
+  if(studentUid===user.uid)throw new Error("لا يمكن تغيير صلاحيات المدرس من قائمة الطلاب.");
+  const membership=await firestoreDoc("academyMemberships/"+studentUid+"_"+user.uid,user,env);
+  if(!membership||str(membership,"status")!=="active"||str(membership,"classId")!==classId)throw new Error("هذا الحساب ليس طالبًا نشطًا في صف المحاضرة.");
+  await activeTeacher(user.uid,user,env);
+  const roomName="bawabet-"+meetingId;
+  await livekitAdminRequest(env,roomName,studentUid,{canPublish:allow,canSubscribe:true,canPublishData:true,canPublishSources:allow?["camera","microphone"]:[]});
+  return json({success:true,allowed:allow},200,headers);
+ }
+ if(url.pathname==="/api/live/end"&&request.method==="POST"){
+  const user=await authenticate(request,env),body=await request.json(),sessionId=String(body.sessionId||"");
+  if(!/^[A-Za-z0-9_-]{10,150}$/.test(sessionId))throw new Error("بيانات المحاضرة غير صحيحة.");
+  const session=await firestoreDoc("teacherLiveSessions/"+sessionId,user,env);
+  if(!session||str(session,"teacherUid")!==user.uid)throw new Error("إنهاء المحاضرة متاح لمدرسها فقط.");
+  if(str(session,"provider")!=="livekit")throw new Error("هذه المحاضرة ليست على نظام LiveKit.");
+  if(str(session,"status")==="ended")return json({success:true,alreadyEnded:true},200,headers);
+  const meetingId=str(session,"meetingId");
+  if(!/^[A-Za-z0-9_-]{10,150}$/.test(meetingId))throw new Error("بيانات قاعة المحاضرة غير مكتملة.");
+  await activeTeacher(user.uid,user,env);
+  await markSessionEnded(sessionId,user,env);
+  let roomClosed=true;
+  try{await livekitDeleteRoom(env,"bawabet-"+meetingId);}catch(error){roomClosed=false;}
+  return json({success:true,roomClosed},200,headers);
  }
  if(url.pathname==="/api/files/start"&&request.method==="POST"){
   const user=await authenticate(request,env),body=await request.json();
