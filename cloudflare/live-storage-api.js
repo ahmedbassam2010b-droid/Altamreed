@@ -23,6 +23,7 @@ async function firestoreDoc(path,user,env){
  return response.json();
 }
 const field=(doc,name)=>doc?.fields?.[name];
+const stringArray=(doc,name)=>field(doc,name)?.arrayValue?.values?.map(v=>v.stringValue).filter(v=>typeof v==="string")||[];
 const str=(doc,name)=>field(doc,name)?.stringValue||"";
 const bool=(doc,name)=>field(doc,name)?.booleanValue===true;
 const time=(doc,name)=>Date.parse(field(doc,name)?.timestampValue||"");
@@ -112,6 +113,8 @@ async function handleApi(request,url,env,origin){
   if(!isTeacher){
    const membership=await firestoreDoc("academyMemberships/"+user.uid+"_"+teacherUid,user,env);
    if(!membership||str(membership,"status")!=="active"||str(membership,"classId")!==classId)throw new Error("هذه المحاضرة مخصصة لطلاب الصف المرتبط بعضويتك النشطة فقط.");
+   const allowedSubjects=stringArray(membership,"allowedSubjectIds"),sessionSubject=str(session,"subjectId");
+   if(field(membership,"allowedSubjectIds")&&!allowedSubjects.includes(sessionSubject))throw new Error("هذه المحاضرة ليست ضمن المواد المسموح بها في عضويتك.");
   }
   const start=time(session,"startsAt"),duration=Number(field(session,"durationMinutes")?.integerValue||90),sessionStatus=str(session,"status");
   if(!Number.isFinite(start))throw new Error("موعد المحاضرة غير مضبوط. اطلب من المدرس إعادة جدولتها.");
