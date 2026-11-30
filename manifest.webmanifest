@@ -1,7 +1,7 @@
 {
   "name": "بوابة التمريض | Bawabet Al Tamreed",
   "short_name": "بوابة التمريض",
-  "description": "منصتك التعليمية للتمريض",
+  "description": "الإصدار الثاني من تطبيق بوابة التمريض — المنصة التعليمية الأساسية للطلاب.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
@@ -31,5 +31,6 @@
       "url": "/manifest.webmanifest",
       "id": "https://bawabet-altamreed.com/"
     }
-  ]
+  ],
+  "version": "2.0.0"
 }
