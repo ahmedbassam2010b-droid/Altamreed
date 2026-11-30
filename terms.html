@@ -4,14 +4,21 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/f
 
 const homeButton = document.getElementById("termsHomeButton");
 if (homeButton) {
-  const setDestination = (user) => {
+  let currentUser = null;
+  let authReady = false;
+  let resolveAuth;
+  const authReadyPromise = new Promise(resolve => { resolveAuth = resolve; });
+
+  onAuthStateChanged(auth, user => {
+    currentUser = user;
+    authReady = true;
+    resolveAuth(user);
     homeButton.href = user && user.emailVerified ? "profile.html" : "index.html";
-  };
-  onAuthStateChanged(auth, setDestination);
-  homeButton.addEventListener("click", (event) => {
+  });
+
+  homeButton.addEventListener("click", async event => {
     event.preventDefault();
-    const user = auth.currentUser;
-    setDestination(user);
+    const user = authReady ? currentUser : await authReadyPromise;
     window.location.assign(user && user.emailVerified ? "profile.html" : "index.html");
   });
 }
