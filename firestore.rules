@@ -169,6 +169,7 @@ service cloud.firestore {
      &&get(/databases/$(database)/documents/teacherExams/$(request.resource.data.examId)).data.get("published",false)==true
      &&get(/databases/$(database)/documents/teacherExams/$(request.resource.data.examId)).data.teacherUid==request.resource.data.teacherUid
      &&get(/databases/$(database)/documents/teacherExams/$(request.resource.data.examId)).data.classId==request.resource.data.classId
+     &&academySubjectAllowed(request.resource.data.teacherUid,get(/databases/$(database)/documents/teacherExams/$(request.resource.data.examId)).data.subjectId)
      &&request.resource.data.answers.size()==get(/databases/$(database)/documents/teacherExams/$(request.resource.data.examId)).data.questions.size()
      &&academyMember(request.resource.data.teacherUid)
      &&get(/databases/$(database)/documents/academyMemberships/$(request.auth.uid+"_"+request.resource.data.teacherUid)).data.classId==request.resource.data.classId
