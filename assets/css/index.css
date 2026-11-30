@@ -141,6 +141,3 @@
 .role-teacher .role-entry-icon{background:#eaf8f4}
 .role-academy-student .role-entry-icon{background:#fff3e8}
 @media(min-width:560px){.role-entry-grid{grid-template-columns:1fr}.role-entry{padding-inline:28px}}
-
-/* Compact role shortcuts in the landing header */
-.header-role-shortcuts{display:flex;align-items:center;gap:7px}.header-role-shortcuts a{width:35px;height:35px;display:grid;place-items:center;border:1px solid #dce6f2;border-radius:12px;background:#fff;font-size:17px;box-shadow:0 4px 12px rgba(30,65,94,.05)}.header-role-shortcuts a:active{transform:scale(.96)}
