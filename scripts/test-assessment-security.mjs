@@ -39,6 +39,9 @@ assert.doesNotMatch(challengeCode, /challengeAnswerKeys|correctIndex|xpTransacti
 assert.match(challengeCode, /status:"pending"/, "Challenge submissions must remain pending review.");
 
 assert.match(admin, /function refreshQuestionCorrectOptions\(/, "Question editor must support dynamic answer choices.");
+assert.match(admin, /if\(count>=4\)return report\("الحد الأقصى 4 اختيارات/, "Admin question editor must limit questions to four choices.");
+assert.match(admin, /q\.choices\.length>4/, "Admin form validation must enforce the four-choice limit.");
+assert.match(gradingWorker, /choices\.length>4/, "Trusted grading must independently enforce the four-choice limit.");
 assert.match(admin, /examRewardXp/, "Admins must configure exam XP rewards.");
 assert.match(admin, /xpMinPercent/, "Admins must configure the XP eligibility percentage.");
 assert.match(admin, /autoGrade:true/, "New exams must be marked for server-side automatic grading.");
