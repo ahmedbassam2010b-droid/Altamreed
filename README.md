@@ -84,3 +84,8 @@ npm run test:live-server
 ## الاستضافة والنشر
 
 الموقع يعتمد على استضافة صفحات ثابتة تدعم HTTPS وES Modules، وعلى Firebase للخدمات الخلفية. نشر GitHub Pages لا ينشر تلقائيًا قواعد Firestore أو إعدادات Firebase Authentication أو أي خدمة خلفية خارج GitHub.
+
+
+## التصحيح التلقائي لاختبارات الصف الثاني
+
+تمت إضافة مسار تصحيح موثوق على Cloudflare Worker، مع إعداد مواد الصف الثاني ومكافأة XP والاختيارات الديناميكية. تفاصيل إعداد حساب الخدمة ونشر Worker واختبار النظام في [دليل التصحيح التلقائي](cloudflare/AUTO-GRADED-EXAMS.md).

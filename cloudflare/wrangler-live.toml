@@ -14,3 +14,5 @@ LIVEKIT_WS_URL = "wss://live.bawabet-altamreed.com"
 LIVEKIT_API_URL = "https://live.bawabet-altamreed.com"
 # Set FIREBASE_API_KEY as a Worker variable. Set LIVEKIT_API_KEY and LIVEKIT_API_SECRET as Worker secrets.
 # Keep DOWNLOAD_SIGNING_SECRET as a Worker secret for R2 download tickets.
+# Automatic exams require FIREBASE_SERVICE_ACCOUNT_EMAIL (variable) and FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY (secret).
+# The service account needs the Cloud Datastore User role on the bawabet-altamreed Firebase project.

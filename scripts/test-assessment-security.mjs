@@ -4,14 +4,16 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const rules = read("firestore.rules");
 const platform = read("js/platform.js");
+const gradingWorker = read("cloudflare/live-storage-api.js");
 const admin = read("js/admin.js");
 
 assert.match(rules, /match \/examAnswerKeys\/\{id\}\{allow read,write:if isAdmin\(\);\}/,
   "Exam answer keys must be admin-only.");
 assert.match(rules, /match \/challengeAnswerKeys\/\{id\}\{allow read,write:if isAdmin\(\);\}/,
   "Challenge answer keys must be admin-only.");
-assert.match(rules, /match \/examAttempts\/\{id\}\{[\s\S]*?allow create:if[\s\S]*?status=="pending"[\s\S]*?keys\(\)\.hasOnly\(\["uid","examId","examTitle","answers","questionCount","status","duration","submittedAt","autoSubmitted"\]\)/,
-  "Students may only create pending exam attempts without grades or XP.");
+assert.match(rules, /match \/examAttempts\/\{id\}\{[\s\S]*?allow create,update,delete:if isAdmin\(\);/,
+  "Only the trusted grading service/admin may create or change exam attempts.");
+
 assert.match(rules, /match \/challengeResponses\/\{id\}\{[\s\S]*?allow create:if[\s\S]*?status=="pending"[\s\S]*?keys\(\)\.hasOnly\(\["uid","challengeId","selectedIndex","status","submittedAt"\]\)/,
   "Students may only submit an ungraded challenge response.");
 assert.match(rules, /match \/xpTransactions\/\{id\}\{[\s\S]*?allow create:if isAdmin\(\)/,
@@ -25,7 +27,8 @@ assert.ok(examStart >= 0 && examEnd > examStart, "Exam and result handlers must 
 const examCode = platform.slice(examStart, examEnd);
 assert.doesNotMatch(examCode, /examAnswerKeys|correctIndexes|getExamXp|xpTransactions|publicProfiles/,
   "The student exam client must not read answer keys or award scores/XP.");
-assert.match(examCode, /status:"pending"/, "Exam submissions must remain pending review.");
+assert.match(examCode, /api\.bawabet-altamreed\.com\/api\/exams\/submit/, "Student exam submissions must go through the trusted grading Worker.");
+assert.match(platform, /status==="graded"/, "Student results must display the automatically graded status.");
 
 const challengeStart = platform.indexOf("async function challenge()");
 const challengeEnd = platform.indexOf("async function", challengeStart + 10);
@@ -35,8 +38,16 @@ assert.doesNotMatch(challengeCode, /challengeAnswerKeys|correctIndex|xpTransacti
   "The student challenge client must not read answer keys or award XP.");
 assert.match(challengeCode, /status:"pending"/, "Challenge submissions must remain pending review.");
 
-assert.match(admin, /async function gradeAttempt\(/, "Admin exam review handler must exist.");
+assert.match(admin, /function refreshQuestionCorrectOptions\(/, "Question editor must support dynamic answer choices.");
+assert.match(admin, /examRewardXp/, "Admins must configure exam XP rewards.");
+assert.match(admin, /xpMinPercent/, "Admins must configure the XP eligibility percentage.");
+assert.match(admin, /autoGrade:true/, "New exams must be marked for server-side automatic grading.");
 assert.match(admin, /async function reviewChallengeResponse\(/, "Admin challenge review handler must exist.");
+assert.match(gradingWorker, /url\.pathname==="\/api\/exams\/submit"/, "Automatic exam submissions must use the Worker API.");
+assert.match(gradingWorker, /examServiceToken\(/, "Answer keys must be read by a trusted service account.");
+assert.match(gradingWorker, /examAnswerKeys\//, "The trusted grading Worker must read the private answer key.");
+assert.match(gradingWorker, /status:"graded"/, "The trusted Worker must store final graded attempts.");
+assert.match(gradingWorker, /xpTransactions\/exam_/, "XP must be awarded at most once per student and exam.");
 console.log("Assessment security checks passed.");
 
 const academyRules = rules.slice(rules.indexOf("function academyExists"));

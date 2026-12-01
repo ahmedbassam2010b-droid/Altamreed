@@ -151,9 +151,16 @@ async function testCoreAssessments() {
     uid: "student", amount: 40, sourceType: "exam", reason: "forged"
   }));
 
-  await assertSucceeds(setDoc(doc(student, "examAttempts", "core-attempt"), {
+  await assertFails(setDoc(doc(student, "examAttempts", "core-attempt"), {
     uid: "student", examId: "core-exam", examTitle: "Core Exam",
-    answers: [1, 0], questionCount: 2, status: "pending", duration: 30,
+    answers: [1, 0], questionCount: 2, status: "graded", duration: 30,
+    score: 2, maxScore: 2, percentage: 100, xpAwarded: 40,
+    submittedAt: stamp, autoSubmitted: false
+  }));
+  await assertSucceeds(setDoc(doc(admin, "examAttempts", "core-attempt"), {
+    uid: "student", examId: "core-exam", examTitle: "Core Exam",
+    answers: [1, 0], questionCount: 2, status: "graded", duration: 30,
+    score: 2, maxScore: 2, percentage: 100, xpAwarded: 40,
     submittedAt: stamp, autoSubmitted: false
   }));
   await assertFails(setDoc(doc(student, "examAttempts", "forged-attempt"), {

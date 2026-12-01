@@ -13,7 +13,7 @@ async function authenticate(request,env){
  const response=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(env.FIREBASE_API_KEY),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idToken:token})});
  const data=await response.json().catch(()=>({}));
  if(!response.ok||!data.users?.[0]?.localId)throw new Error("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.");
- return {uid:data.users[0].localId,name:data.users[0].displayName||data.users[0].email||"مستخدم",token};
+ return {uid:data.users[0].localId,name:data.users[0].displayName||data.users[0].email||"مستخدم",emailVerified:data.users[0].emailVerified===true,token};
 }
 async function firestoreDoc(path,user,env){
  const url="https://firestore.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents/"+path.split("/").map(encodeURIComponent).join("/");
@@ -87,6 +87,42 @@ async function verifyTicket(key,exp,sig,env){
  let diff=0;for(let i=0;i<expected.length;i++)diff|=expected.charCodeAt(i)^sig.charCodeAt(i);
  return diff===0;
 }
+
+function examFsValue(v,key){if(Array.isArray(v))return {arrayValue:{values:v.map(item=>Number.isInteger(item)?{integerValue:String(item)}:{stringValue:String(item)})}};if(typeof v==="string"&&/(At|Date)$/.test(key)&&Number.isFinite(Date.parse(v)))return {timestampValue:new Date(v).toISOString()};if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return {nullValue:null};}
+function examFsFields(obj){const fields={};for(const [k,v] of Object.entries(obj))if(v!==undefined&&v!==null)fields[k]=examFsValue(v,k);return fields;}
+function examFsRead(doc,key){const v=doc?.fields?.[key];if(!v)return null;if("stringValue"in v)return v.stringValue;if("integerValue"in v)return Number(v.integerValue);if("doubleValue"in v)return v.doubleValue;if("booleanValue"in v)return v.booleanValue;return null;}
+function examDocName(env,path){return "projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents/"+path;}
+function examPemBytes(pem){const clean=String(pem||"").replace(/\\n/g,"\n").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");const raw=atob(clean),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes;}
+async function examServiceToken(env){if(!env.FIREBASE_SERVICE_ACCOUNT_EMAIL||!env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY)throw new Error("خدمة التصحيح التلقائي لم تُفعّل بعد على الخادم.");const now=Math.floor(Date.now()/1000),enc=new TextEncoder(),encode=x=>b64url(enc.encode(JSON.stringify(x))),head=encode({alg:"RS256",typ:"JWT"}),claims=encode({iss:env.FIREBASE_SERVICE_ACCOUNT_EMAIL,scope:"https://www.googleapis.com/auth/datastore",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600}),unsigned=head+"."+claims,key=await crypto.subtle.importKey("pkcs8",examPemBytes(env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]),signature=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)),assertion=unsigned+"."+b64url(new Uint8Array(signature)),response=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:"grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion="+encodeURIComponent(assertion)}),data=await response.json().catch(()=>({}));if(!response.ok||!data.access_token)throw new Error("تعذر الاتصال الآمن بقاعدة بيانات التصحيح.");return data.access_token;}
+async function examServiceGet(path,token,env){const response=await fetch("https://firestore.googleapis.com/v1/"+examDocName(env,path),{headers:{authorization:"Bearer "+token}});if(response.status===404)return null;if(!response.ok)throw new Error("تعذر قراءة بيانات الاختبار من قاعدة البيانات.");return response.json();}
+async function submitAutoGradedExam(request,env){
+ const user=await authenticate(request,env);if(!user.emailVerified)throw new Error("أكد بريدك الإلكتروني قبل دخول الاختبار.");
+ const body=await request.json(),examId=String(body.examId||"");if(!/^[A-Za-z0-9_-]{1,150}$/.test(examId)||!Array.isArray(body.answers)||body.answers.length<1||body.answers.length>200)throw new Error("بيانات تسليم الاختبار غير صحيحة.");
+ const studentDoc=await firestoreDoc("users/"+user.uid,user,env);if(!studentDoc)throw new Error("ملف الطالب غير موجود.");const gradeId=str(studentDoc,"gradeId");if(!gradeId)throw new Error("لم يتم تحديد الصف الدراسي لحسابك.");
+ const token=await examServiceToken(env);
+ const [exam,key,grade,profile]=await Promise.all([examServiceGet("exams/"+examId,token,env),examServiceGet("examAnswerKeys/"+examId,token,env),examServiceGet("grades/"+gradeId,token,env),examServiceGet("publicProfiles/"+user.uid,token,env)]);
+ if(!exam||!bool(exam,"published")||!bool(exam,"autoGrade"))throw new Error("الاختبار غير منشور أو لا يدعم التصحيح التلقائي.");
+ if(str(exam,"gradeId")!==gradeId||!grade||!bool(grade,"active"))throw new Error("الاختبار غير مخصص لصفك الدراسي.");
+ if(!/(second|2nd|year\s*2|grade\s*2|ثاني|الثاني)/i.test(str(grade,"name")))throw new Error("نظام التصحيح التلقائي متاح حاليًا للصف الثاني الثانوي التمريض فقط.");
+ const subjectId=str(exam,"subjectId");if(!subjectId)throw new Error("الاختبار غير مرتبط بمادة.");
+ const subject=await examServiceGet("subjects/"+subjectId,token,env);if(!subject||str(subject,"gradeId")!==gradeId)throw new Error("مادة الاختبار لا تتبع صفك الدراسي.");
+ const normalize=x=>String(x||"").toLowerCase().replace(/[^a-z]/g,""),allowed=new Set(["medical surgical nursing practice","medical surgical nursing theoretical","medical surgical nursing","community health nursing","general surgery","internal medicine"].map(normalize));
+ if(!allowed.has(normalize(str(subject,"title"))))throw new Error("هذه المادة غير مفعلة في نظام الاختبارات الحالي.");
+ const questions=exam.fields?.questions?.arrayValue?.values||[],correctIndexes=key?.fields?.correctIndexes?.arrayValue?.values?.map(v=>Number(v.integerValue))||[];
+ if(!questions.length||questions.length!==body.answers.length||correctIndexes.length!==questions.length)throw new Error("مفتاح الإجابة أو عدد الأسئلة غير مكتمل.");
+ let score=0,maxScore=0,correctCount=0;const answers=[];
+ for(let i=0;i<questions.length;i++){const q=questions[i].mapValue?.fields||{},choices=q.choices?.arrayValue?.values||[],points=Number(q.points?.integerValue||q.points?.doubleValue||1),selected=Number(body.answers[i]),correct=correctIndexes[i];if(choices.length<2||choices.length>8||!Number.isInteger(correct)||correct<0||correct>=choices.length||!Number.isFinite(points)||points<=0||points>100||!Number.isInteger(selected)||selected< -1||selected>=choices.length)throw new Error("توجد بيانات سؤال أو إجابة غير صالحة.");maxScore+=points;if(selected===correct){score+=points;correctCount++;}answers.push(selected);}
+ const percentage=maxScore?Math.round(score/maxScore*100):0,rewardXp=Math.max(0,Math.min(1000,Number(examFsRead(exam,"rewardXp"))||0)),minPercent=Math.max(0,Math.min(100,Number(examFsRead(exam,"xpMinPercent"))||0)),eligible=rewardXp>0&&percentage>=minPercent,attemptId=crypto.randomUUID().replace(/-/g,""),now=new Date().toISOString(),title=str(exam,"title")||"اختبار";
+ const xpPath="xpTransactions/exam_"+examId+"_"+user.uid,alreadyAwarded=await examServiceGet(xpPath,token,env),xpAwarded=eligible&&!alreadyAwarded?rewardXp:0;
+ const attempt={uid:user.uid,examId,examTitle:title,answers,questionCount:questions.length,duration:Math.max(0,Math.min(240,Number(body.duration)||0)),autoSubmitted:body.autoSubmitted===true,status:"graded",score,maxScore,percentage,correctCount,xpAwarded,submittedAt:now,gradedAt:now};
+ const result={uid:user.uid,examId,examTitle:title,score,maxScore,percentage,correctCount,questionCount:questions.length,xpAwarded,createdAt:now};
+ const base="https://firestore.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents:commit";
+ const attemptName=examDocName(env,"examAttempts/"+attemptId),resultName=examDocName(env,"examResults/"+attemptId),profileName=examDocName(env,"publicProfiles/"+user.uid),xpName=examDocName(env,xpPath);
+ async function commit(includeXp){const writes=[{update:{name:attemptName,fields:examFsFields(attempt)},currentDocument:{exists:false}},{update:{name:resultName,fields:examFsFields(result)},currentDocument:{exists:false}}];if(includeXp){if(!profile)throw new Error("ملف نقاط الطالب غير مهيأ؛ افتح الملف الشخصي ثم أعد المحاولة.");writes.push({update:{name:xpName,fields:examFsFields({uid:user.uid,amount:rewardXp,sourceType:"exam",sourceId:examId,reason:"مكافأة اختبار: "+title,percentage,createdAt:now})},currentDocument:{exists:false}},{transform:{document:profileName,fieldTransforms:[{fieldPath:"xp",increment:{integerValue:String(rewardXp)}},{fieldPath:"updatedAt",setToServerValue:"REQUEST_TIME"}]}});}const response=await fetch(base,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({writes})});if(!response.ok){const error=new Error("تعذر حفظ نتيجة الاختبار بأمان.");error.status=response.status;throw error;}}
+ try{await commit(xpAwarded>0);}catch(error){if(xpAwarded>0&&error.status===409){attempt.xpAwarded=0;result.xpAwarded=0;await commit(false);}else throw error;}
+ return {attemptId,score,maxScore,percentage,correctCount,questionCount:questions.length,xpAwarded:attempt.xpAwarded};
+}
+
 async function handleApi(request,url,env,origin){
  const headers=cors(origin);
  if(!env.FIREBASE_API_KEY||!env.FIREBASE_PROJECT_ID)throw new Error("إعدادات Firebase غير مكتملة على Worker.");
@@ -94,6 +130,7 @@ async function handleApi(request,url,env,origin){
  if(url.pathname.startsWith("/api/files/")&&(!env.FILES||!env.DOWNLOAD_SIGNING_SECRET))throw new Error("إعداد تخزين R2 غير مكتمل على Worker.");
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(!allowedOrigin(origin))return json({error:"Origin not allowed"},403,headers);
+ if(url.pathname==="/api/exams/submit"&&request.method==="POST"){const result=await submitAutoGradedExam(request,env);return json(result,200,headers);}
  if(url.pathname==="/api/live/create"&&request.method==="POST"){
   const user=await authenticate(request,env),body=await request.json();
   await activeTeacher(user.uid,user,env);
