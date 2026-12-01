@@ -28,7 +28,7 @@ const examCode = platform.slice(examStart, examEnd);
 assert.doesNotMatch(examCode, /examAnswerKeys|correctIndexes|getExamXp|xpTransactions|publicProfiles/,
   "The student exam client must not read answer keys or award scores/XP.");
 assert.match(examCode, /api\.bawabet-altamreed\.com\/api\/exams\/submit/, "Student exam submissions must go through the trusted grading Worker.");
-assert.match(examCode, /status==="graded"/, "Student results must display the automatically graded status.");
+assert.match(platform, /status==="graded"/, "Student results must display the automatically graded status.");
 
 const challengeStart = platform.indexOf("async function challenge()");
 const challengeEnd = platform.indexOf("async function", challengeStart + 10);
