@@ -88,8 +88,8 @@ async function verifyTicket(key,exp,sig,env){
  return diff===0;
 }
 
-function examFsValue(v){if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return {nullValue:null};}
-function examFsFields(obj){const fields={};for(const [k,v] of Object.entries(obj))if(v!==undefined&&v!==null)fields[k]=examFsValue(v);return fields;}
+function examFsValue(v,key){if(Array.isArray(v))return {arrayValue:{values:v.map(item=>Number.isInteger(item)?{integerValue:String(item)}:{stringValue:String(item)})}};if(typeof v==="string"&&/(At|Date)$/.test(key)&&Number.isFinite(Date.parse(v)))return {timestampValue:new Date(v).toISOString()};if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return {nullValue:null};}
+function examFsFields(obj){const fields={};for(const [k,v] of Object.entries(obj))if(v!==undefined&&v!==null)fields[k]=examFsValue(v,k);return fields;}
 function examFsRead(doc,key){const v=doc?.fields?.[key];if(!v)return null;if("stringValue"in v)return v.stringValue;if("integerValue"in v)return Number(v.integerValue);if("doubleValue"in v)return v.doubleValue;if("booleanValue"in v)return v.booleanValue;return null;}
 function examDocName(env,path){return "projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents/"+path;}
 function examPemBytes(pem){const clean=String(pem||"").replace(/\\n/g,"\n").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");const raw=atob(clean),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes;}
