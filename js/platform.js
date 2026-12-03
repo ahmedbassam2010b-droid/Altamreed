@@ -175,35 +175,45 @@ async function lesson(){
  const footer=el("div","lesson-reader-footer");if(d.chapterId){const back=el("a","btn btn-secondary","العودة إلى الفصل");back.href="chapter?id="+encodeURIComponent(d.chapterId);footer.append(back);}article.append(footer);root.append(article);
 }
 async function library(){
- heading("الملخصات والملفات","اختر المادة الدراسية أولًا، ثم تصفح ملخصاتها وملفاتها داخل المنصة.");
+ heading("الملخصات والملفات","اختر المادة الدراسية لفتح صفحة ملفاتها. ستظهر الملفات عند إضافتها من لوحة الإدارة.");
  const [libraryItems,subjects]=await Promise.all([
   rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),
   rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId)))
  ]);
  const groups=new Map();
  const addGroup=(key,title)=>{if(!groups.has(key))groups.set(key,{id:key,title,items:[]});return groups.get(key);};
- subjects.forEach(subject=>addGroup(subject.id,subject.title||"مادة دراسية"));
+ subjects.filter(isVisibleSubject).forEach(subject=>addGroup(subject.id,subject.title||"مادة دراسية"));
  libraryItems.forEach(item=>{
   const subject=subjects.find(s=>s.id===item.subjectId);
   const title=item.subjectTitle||subject?.title||(item.subjectId?"مادة دراسية":"المراجع العامة");
   const key=item.subjectId||("title:"+title);
   addGroup(key,title).items.push(item);
  });
- const internalMedicine=subjects.find(s=>/internal\s*medicine|طب\s*الباطن[هة]|باطن[هة]/i.test(s.title||""));
- const imGroup=addGroup(internalMedicine?.id||"internal-medicine",internalMedicine?.title||"طب الباطنة | Internal Medicine");
- try{
-  const response=await fetch("content/internal-medicine/library-resources.json?v=20261122-2",{cache:"no-store"});
-  if(response.ok){const resources=await response.json();resources.forEach(resource=>{if(!imGroup.items.some(x=>x.url===resource.url))imGroup.items.push({...resource,subjectId:imGroup.id,subjectTitle:imGroup.title,gradeId,published:true});});}
- }catch(error){console.error("تعذر تحميل ملفات طب الباطنة:",error);}
- for(const [key,group] of groups){if(!group.items.length)groups.delete(key);}
  const categoryGrid=el("section","platform-grid");root.append(categoryGrid);
- const tools=el("section","library-tools");tools.hidden=true;
- const search=el("input","");search.type="search";search.placeholder="ابحث عن مادة...";search.setAttribute("aria-label","البحث عن مادة");tools.append(search);root.insertBefore(tools,categoryGrid);
- const headingNode=root.querySelector(".platform-heading");let activeGroup=null;
- function openFile(item){let url;try{url=new URL(item.url,location.href);if(url.protocol!=="https:")throw new Error("invalid");}catch(error){msg("رابط الملف غير صالح.");return;}location.assign("pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(item.title||"عرض الملف"));}
- function showGroup(group){activeGroup=group;headingNode.hidden=false;tools.hidden=true;categoryGrid.hidden=false;categoryGrid.replaceChildren();const crumb=el("nav","academic-breadcrumb"),back=btn("كل المواد",renderCategories,"btn btn-secondary");crumb.append(back,el("span",""," / "),el("strong","",group.title));categoryGrid.append(crumb);const grid=el("section","platform-grid");group.items.forEach(item=>{const c=el("article","platform-card library-resource-card");c.append(el("h3","",item.title||"ملف تعليمي"),el("p","",item.description||"ملف من المكتبة العلمية"),el("small","",item.type||"PDF"),(()=>{const link=el("a","btn btn-primary","فتح داخل المنصة");const url=new URL(item.url,location.href);link.href="pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(item.title||"عرض الملف");return link;})());grid.append(c);});categoryGrid.append(grid);}
- function renderCategories(){activeGroup=null;headingNode.hidden=false;tools.hidden=true;categoryGrid.hidden=false;categoryGrid.replaceChildren();if(!groups.size){categoryGrid.append(el("p","platform-empty","لا توجد مواد تحتوي على ملفات منشورة حاليًا."));return;}[...groups.values()].sort((a,b)=>(a.title||"").localeCompare(b.title||"","ar")).forEach(group=>{const c=card(group.title,"اضغط لعرض ملفات ومراجع المادة","#",group.items.length+" ملف");c.classList.add("library-subject-card");c.dataset.icon="📚";c.addEventListener("click",event=>{event.preventDefault();showGroup(group);});categoryGrid.append(c);});}
- search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase("ar");categoryGrid.replaceChildren();[...groups.values()].filter(g=>(g.title||"").toLocaleLowerCase("ar").includes(q)).forEach(group=>{const c=card(group.title,"اضغط لعرض ملفات ومراجع المادة","#",group.items.length+" ملف");c.classList.add("library-subject-card");c.dataset.icon="📚";c.addEventListener("click",event=>{event.preventDefault();showGroup(group);});categoryGrid.append(c);});if(!categoryGrid.childElementCount)categoryGrid.append(el("p","platform-empty","لا توجد مادة تطابق البحث."));});
+ function showGroup(group){
+  categoryGrid.replaceChildren();
+  const crumb=el("nav","academic-breadcrumb"),back=btn("كل المواد",renderCategories,"btn btn-secondary");
+  crumb.append(back,el("span",""," / "),el("strong","",group.title));categoryGrid.append(crumb);
+  if(!group.items.length){categoryGrid.append(el("p","platform-empty","لا توجد ملفات أو ملخصات مضافة لهذه المادة حاليًا."));return;}
+  const grid=el("section","platform-grid");
+  group.items.forEach(item=>{
+   const c=el("article","platform-card library-resource-card");
+   c.append(el("h3","",item.title||"ملف تعليمي"),el("p","",item.description||"ملف من المكتبة العلمية"),el("small","",item.type||"PDF"));
+   const link=el("a","btn btn-primary","فتح داخل المنصة");const url=new URL(item.url,location.href);
+   link.href="pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(item.title||"عرض الملف");c.append(link);grid.append(c);
+  });
+  categoryGrid.append(grid);
+ }
+ function renderCategories(){
+  categoryGrid.replaceChildren();
+  const visible=[...groups.values()].sort((a,b)=>(a.title||"").localeCompare(b.title||"","ar"));
+  if(!visible.length){categoryGrid.append(el("p","platform-empty","لا توجد مواد منشورة لهذا الصف."));return;}
+  visible.forEach(group=>{
+   const c=card(group.title,"اضغط لفتح ملفات المادة","#",group.items.length?group.items.length+" ملف":"لا توجد ملفات بعد");
+   c.classList.add("library-subject-card");c.dataset.icon="📚";
+   c.addEventListener("click",event=>{event.preventDefault();showGroup(group);});categoryGrid.append(c);
+  });
+ }
  renderCategories();
 }
 async function profile(){
@@ -244,7 +254,39 @@ async function revision(){
  function render(){grid.replaceChildren();const q=search.value.trim().toLocaleLowerCase("ar"),visible=items.filter(x=>[x.title,x.content].join(" ").toLocaleLowerCase("ar").includes(q));visible.forEach(x=>{const p=el("article","revision-card");p.append(el("span","revision-card-label","مراجعة سريعة"),el("h2","",x.title||"معلومة"),el("p","",x.content||""));grid.append(p);});if(!visible.length)grid.append(el("p","platform-empty",items.length?"لا توجد بطاقات تطابق بحثك.":"لا توجد بطاقات مراجعة منشورة."));}
  search.addEventListener("input",render);render();
 }
-async function exams(){heading("بنك الاختبارات","اختر اختبارًا وابدأ. تظهر الدرجة ونقاط XP فور التسليم.");const [items,subjects]=await Promise.all([rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId)))]);const tools=el("section","library-tools"),search=el("input","");search.type="search";search.placeholder="ابحث باسم الاختبار...";const filter=el("select","");filter.append(new Option("كل المواد",""));subjects.forEach(x=>filter.add(new Option(x.title||"مادة",x.id)));tools.append(search,filter);root.append(tools);const grid=el("section","platform-grid");root.append(grid);function render(){grid.replaceChildren();const q=search.value.trim().toLocaleLowerCase("ar"),subjectId=filter.value,visible=items.filter(x=>(!subjectId||x.subjectId===subjectId)&&(!q||[x.title,x.description].join(" ").toLocaleLowerCase("ar").includes(q)));visible.forEach(x=>{const c=card(x.title||"اختبار",x.description||"اختبر فهمك للمحتوى","exam?id="+encodeURIComponent(x.id),(x.questions||[]).length+" سؤال • "+(x.duration||30)+" دقيقة");c.classList.add("exam-card");grid.append(c);});if(!visible.length)grid.append(el("p","platform-empty",items.length?"لا توجد اختبارات تطابق البحث.":"لا توجد اختبارات منشورة لصفك."));}search.addEventListener("input",render);filter.addEventListener("change",render);render();}
+async function exams(){
+ heading("بنك الاختبارات","اختر المادة لعرض اختباراتك. ستظهر الاختبارات عند إضافتها من لوحة الإدارة.");
+ const [items,subjects]=await Promise.all([
+  rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),
+  rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId)))
+ ]);
+ const grid=el("section","platform-grid");root.append(grid);
+ function showSubject(subject){
+  grid.replaceChildren();
+  const crumb=el("nav","academic-breadcrumb"),back=btn("كل المواد",renderCategories,"btn btn-secondary");
+  crumb.append(back,el("span",""," / "),el("strong","",subject.title||"المادة"));grid.append(crumb);
+  const list=items.filter(x=>x.subjectId===subject.id);
+  if(!list.length){grid.append(el("p","platform-empty","لا توجد اختبارات منشورة لهذه المادة حاليًا."));return;}
+  const cards=el("section","platform-grid");
+  list.forEach(x=>{
+   const c=card(x.title||"اختبار",x.description||"اختبر فهمك للمحتوى","exam?id="+encodeURIComponent(x.id),(x.questions||[]).length+" سؤال • "+(x.duration||30)+" دقيقة");
+   c.classList.add("exam-card");cards.append(c);
+  });
+  grid.append(cards);
+ }
+ function renderCategories(){
+  grid.replaceChildren();
+  const visible=subjects.filter(isVisibleSubject).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+  if(!visible.length){grid.append(el("p","platform-empty","لا توجد مواد منشورة لهذا الصف."));return;}
+  visible.forEach(subject=>{
+   const count=items.filter(x=>x.subjectId===subject.id).length;
+   const c=card(subject.title||"مادة", "اضغط لفتح اختبارات المادة","#",count?count+" اختبار":"لا توجد اختبارات بعد");
+   c.classList.add("exam-card");c.dataset.icon="📝";
+   c.addEventListener("click",event=>{event.preventDefault();showSubject(subject);});grid.append(c);
+  });
+ }
+ renderCategories();
+}
 async function exam(){
  const id=params.get("id");if(!id)return empty("لم يتم تحديد الاختبار.");
  const snap=await getDoc(doc(db,"exams",id));if(!snap.exists()||!snap.data().published||snap.data().gradeId!==gradeId)return empty("الاختبار غير متاح لصفك الدراسي.");
