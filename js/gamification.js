@@ -120,8 +120,8 @@ export function getVerifiedStreak(transactions = [], timeZone = "Africa/Cairo") 
     const part = type => parts.find(item => item.type === type)?.value || "00";
     return part("year") + "-" + part("month") + "-" + part("day");
   };
-  const verified = transactions.filter(item => ["exam", "challenge", "task", "manual", "study", "chapter", "subject"].includes(item.sourceType) && item.createdAt?.toDate);
-  const days = [...new Set(verified.map(item => dateKey(item.createdAt.toDate())))].sort().reverse();
+  const verified = transactions.map(item => ({ item, date: item.createdAt?.toDate ? item.createdAt.toDate() : (typeof item.createdAt === "string" || typeof item.createdAt === "number" ? new Date(item.createdAt) : null) })).filter(x => ["exam", "challenge", "task", "manual", "study", "chapter", "subject"].includes(x.item.sourceType) && x.date && !Number.isNaN(x.date.getTime()));
+  const days = [...new Set(verified.map(x => dateKey(x.date)))].sort().reverse();
   if (!days.length) return 0;
   const today = dateKey(new Date());
   const yesterdayDate = new Date(today + "T00:00:00Z");
