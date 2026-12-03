@@ -80,7 +80,6 @@ const PRECACHE_URLS = [
   "/js/verify-email.js",
   "/simulations/hand-hygiene.js",
   "/simulations/simulation.js",
-  "/content/internal-medicine/library-resources.json",
 ];
 
 self.addEventListener("install", event => {

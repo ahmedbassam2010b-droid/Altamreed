@@ -369,3 +369,14 @@ body[data-page="daily-challenge"] .platform-heading:after{content:"⚡";backgrou
 .student-home-shortcut strong{line-height:1.5}
 @media(max-width:760px){.student-home-hero{display:grid;grid-template-columns:1fr;gap:18px;padding:22px}.student-home-hero .btn{width:100%;justify-content:center;text-align:center}.student-home-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.student-home-shortcuts{grid-template-columns:1fr}.student-home-shortcut{padding:14px}}
 @media(min-width:761px){.student-home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.platform-menu-overlay{position:fixed;inset:0;z-index:1190;border:0;background:rgba(12,29,48,.42);backdrop-filter:blur(2px)}
+.platform-menu-overlay[hidden]{display:none!important}
+.platform-nav:not(.is-open),.platform-nav.is-open{position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:min(320px,86vw)!important;min-width:0!important;padding:92px 18px 24px!important;display:flex!important;flex-direction:column!important;gap:7px!important;overflow-y:auto!important;transition:transform .22s ease,visibility .22s ease!important}
+.platform-nav:not(.is-open){transform:translateX(110%)!important;visibility:hidden!important}
+.platform-nav.is-open{transform:translateX(0)!important;visibility:visible!important}
+.platform-nav a{min-height:48px;padding:12px 15px;border-radius:13px;color:#29465f;font-weight:800}
+.platform-nav a[aria-current=page]{background:#eaf5f7;color:#138b88}
+.library-chapter-section{margin:18px 0;padding:18px;border:1px solid #e4edf4;border-radius:18px;background:#fff}
+.library-chapter-section>h2{font-size:17px;color:#1d4861;margin:0 0 14px}
+@media(max-width:760px){.platform-header{position:sticky;top:0;z-index:1180}.platform-menu-toggle{order:0}.platform-actions{margin-inline-start:auto}}
