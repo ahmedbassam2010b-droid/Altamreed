@@ -124,7 +124,6 @@ body[data-page="daily-challenge"] .platform-heading:after{content:"⚡";backgrou
 
 /* Section personalities — page-level accent systems */
 .platform-root[data-page="dashboard"] .platform-heading:after{content:"🚀";background:linear-gradient(145deg,#e7f1ff,#dff8f3)}
-.platform-root[data-page="subjects"] .platform-heading:after,.platform-root[data-page="subject"] .platform-heading:after{content:"📚";background:#f0eaff}
 .platform-root[data-page="lesson"] .platform-heading:after{content:"💡";background:#fff4df}
 .platform-root[data-page="library"] .platform-heading:after{content:"📖";background:#f2edff}
 .platform-root[data-page="exams"] .platform-heading:after,.platform-root[data-page="exam"] .platform-heading:after,.platform-root[data-page="exam-result"] .platform-heading:after{content:"📝";background:#fff0e5}
