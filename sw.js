@@ -1,8 +1,8 @@
 /* Bawabet Al Tamreed Platform PWA v2 — main nursing platform only.
    Academy pages and teacher-academy assets remain available to administrators,
    but are intentionally outside the student app's offline package. */
-const CACHE_NAME = "bawabet-platform-v3";
-const RUNTIME_CACHE = "bawabet-runtime-v3";
+const CACHE_NAME = "bawabet-platform-v4";
+const RUNTIME_CACHE = "bawabet-runtime-v4";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
@@ -15,7 +15,6 @@ const PRECACHE_URLS = [
   "/admin-login.html",
   "/admin.html",
   "/bookmarks.html",
-  "/chapter.html",
   "/community.html",
   "/contact.html",
   "/daily-challenge.html",
@@ -31,7 +30,6 @@ const PRECACHE_URLS = [
   "/group.html",
   "/install.html",
   "/leaderboard.html",
-  "/lesson.html",
   "/library.html",
   "/live-room.html",
   "/login.html",
@@ -46,9 +44,6 @@ const PRECACHE_URLS = [
   "/simulations/hand-hygiene.html",
   "/simulations/index.html",
   "/study-planner.html",
-  "/study.html",
-  "/subject.html",
-  "/subjects.html",
   "/terms.html",
   "/verify-email.html",
   "/assets/css/index.css",
@@ -84,17 +79,10 @@ const PRECACHE_URLS = [
   "/js/pwa.js",
   "/js/register.js",
   "/js/site-footer.js",
-  "/js/subjects.js",
   "/js/verify-email.js",
   "/simulations/hand-hygiene.js",
   "/simulations/simulation.js",
-  "/content/first-year/anatomy-curriculum.json",
   "/content/internal-medicine/library-resources.json",
-  "/content/second-year/community-health-nursing-curriculum.json",
-  "/content/second-year/general-surgery-curriculum.json",
-  "/content/second-year/internal-medicine-curriculum.json",
-  "/content/second-year/medical-surgical-nursing-curriculum.json",
-  "/content/second-year/medical-surgical-nursing-practice-curriculum.json"
 ];
 
 self.addEventListener("install", event => {
