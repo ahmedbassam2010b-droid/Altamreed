@@ -9,17 +9,23 @@
     /safari/i.test(navigator.userAgent) &&
     !/crios|fxios|edgios|opios/i.test(navigator.userAgent);
 
-  async function isPwaInstalled() {
+  async function isBawabetRelatedAppInstalled() {
     if (isStandalone()) return true;
-    try {
-      if (localStorage.getItem('bawabet_pwa_install_confirmed') === '1') return true;
-    } catch (_) {}
     if (typeof navigator.getInstalledRelatedApps !== 'function') return false;
     try {
       const apps = await navigator.getInstalledRelatedApps();
-      // This manifest declares exactly one related web app: Bawabet Al Tamreed.
-      // Do not compare id/url strictly: Chrome may normalize either value.
-      return apps.some(app => app.platform === 'webapp');
+      const expectedId = new URL('https://bawabet-altamreed.com/').href.replace(/\\/$/, '');
+      const expectedUrl = new URL('/manifest.webmanifest', window.location.origin).href;
+      return apps.some(app => {
+        if (app.platform !== 'webapp') return false;
+        const appId = typeof app.id === 'string' && app.id
+          ? new URL(app.id, window.location.origin).href.replace(/\\/$/, '')
+          : '';
+        const appUrl = typeof app.url === 'string' && app.url
+          ? new URL(app.url, window.location.origin).href.replace(/\\/$/, '')
+          : '';
+        return appId === expectedId || appUrl === expectedUrl || appUrl === expectedId;
+      });
     } catch (_) {
       return false;
     }
@@ -174,7 +180,9 @@
   }
 
   async function startNativeInstall() {
-    if (await isPwaInstalled()) {
+    // Only the app's own standalone window is definitive here. Avoid awaiting
+    // getInstalledRelatedApps before prompt(): that can consume the user gesture.
+    if (isStandalone()) {
       makeOverlay();
       showInstalledState();
       return;
@@ -304,6 +312,14 @@
     btn.addEventListener('click', startNativeInstall);
     document.body.appendChild(btn);
     installButton = btn;
+    // Check for this exact related app in the background; never block the
+    // native install prompt or treat an unrelated web app as Bawabet.
+    isBawabetRelatedAppInstalled().then(installed => {
+      if (installed && installButton === btn) {
+        btn.remove();
+        installButton = null;
+      }
+    }).catch(() => {});
   }
 
   window.addEventListener('beforeinstallprompt', event => {
