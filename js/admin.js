@@ -90,6 +90,46 @@ async function refresh(){
  await listing("gamificationSubmissions","#gamificationSubmissionsList",d=>"طلب إنجاز — "+(d.status||"قيد المراجعة"));
 }
 
+
+function setupAdminNavigation(){
+ const root=$("#adminWorkspace");if(!root||root.dataset.navigationReady==="1")return;root.dataset.navigationReady="1";
+ const oldNav=root.querySelector(".admin-section-nav");if(oldNav)oldNav.remove();
+ const oldGrids=[...root.querySelectorAll(":scope > .admin-grid")];
+ const panels=oldGrids.flatMap(g=>[...g.querySelectorAll(":scope > .admin-panel")]);
+ const groups=[
+  {id:"overview",title:"نظرة عامة",icon:"⌂",match:()=>false},
+  {id:"students",title:"الطلاب والحسابات",icon:"♙",match:t=>/إدارة حسابات الطلاب|رسائل الطلاب/.test(t)},
+  {id:"library",title:"المكتبة التعليمية",icon:"▤",match:t=>/المكتبة|مورد للمكتبة/.test(t)},
+  {id:"exams",title:"الاختبارات والتصحيح",icon:"✓",match:t=>/اختبار|نتائج الاختبارات|إجابات التحديات/.test(t)},
+  {id:"grades",title:"الصفوف الدراسية",icon:"▦",match:t=>/إدارة الصفوف/.test(t)},
+  {id:"rewards",title:"النقاط والإنجازات",icon:"★",match:t=>/XP|الخبرة|المهام التعليمية|طلبات إنجاز|بطاقة مراجعة|بطاقات المراجعة/.test(t)},
+  {id:"activities",title:"التحديات والمحاكاة",icon:"✦",match:t=>/التحدي اليومي|التحديات اليومية|سيناريو|محاولات المحاكاة/.test(t)},
+  {id:"community",title:"المجتمع والإشعارات",icon:"◉",match:t=>/مشاركات المجتمع|نشر إشعار|الإشعارات المنشورة/.test(t)}
+ ];
+ const shell=document.createElement("div");shell.className="admin-layout";
+ const sidebar=document.createElement("aside");sidebar.className="admin-sidebar";sidebar.id="adminSidebar";
+ const brand=document.createElement("div");brand.className="admin-side-brand";brand.innerHTML="<span class='admin-brand-mark'>✚</span><span><b>بوابة التمريض</b><small>ADMIN CONTROL</small></span>";sidebar.append(brand);
+ const nav=document.createElement("nav");nav.className="admin-side-nav";nav.setAttribute("aria-label","أقسام الإدارة");
+ const main=document.createElement("main");main.className="admin-main";
+ const views=new Map();
+ groups.forEach(g=>{const view=document.createElement("section");view.className="admin-view";view.dataset.view=g.id;const head=document.createElement("div");head.className="admin-view-heading";head.innerHTML="<span>"+g.icon+"</span><div><h2>"+g.title+"</h2><p>إدارة "+g.title+" والتحكم في إعداداتها</p></div>";const grid=document.createElement("div");grid.className="admin-grid admin-view-grid";view.append(head,grid);main.append(view);views.set(g.id,{view,grid});});
+ panels.forEach(panel=>{const title=panel.querySelector("h2")?.textContent||"";const group=groups.find(g=>g.match(title))||groups[6];views.get(group.id).grid.append(panel);});
+ oldGrids.forEach(g=>g.remove());
+ const overview=views.get("overview").view;const stats=document.createElement("div");stats.className="admin-overview-cards";stats.innerHTML="<article><span>إدارة الطلاب</span><b>الحسابات والمتصدرون</b><small>بحث وتحكم مباشر</small></article><article><span>المحتوى</span><b>المكتبة التعليمية</b><small>إضافة ومراجعة الملفات</small></article><article><span>التقييم</span><b>الاختبارات والتصحيح</b><small>متابعة المحاولات والنتائج</small></article><article><span>التحفيز</span><b>النقاط والإنجازات</b><small>XP والمهام والتحديات</small></article>";overview.querySelector(".admin-view-heading").after(stats);
+ groups.filter(g=>g.id!=="overview").forEach((g,index)=>{const btn=document.createElement("button");btn.type="button";btn.className="admin-side-link";btn.dataset.target=g.id;btn.innerHTML="<span>"+g.icon+"</span><b>"+g.title+"</b><i>"+(views.get(g.id).grid.children.length)+"</i>";btn.onclick=()=>open(g.id);nav.append(btn);});
+ const ov=document.createElement("button");ov.type="button";ov.className="admin-side-link active";ov.dataset.target="overview";ov.innerHTML="<span>⌂</span><b>الرئيسية</b>";ov.onclick=()=>open("overview");nav.prepend(ov);
+ const sideFoot=document.createElement("div");sideFoot.className="admin-side-foot";sideFoot.innerHTML="<span>صلاحيات المدير</span><small>الوصول حسب دور الإدارة المعتمد</small>";sidebar.append(nav,sideFoot);
+ const contentTop=document.createElement("div");contentTop.className="admin-content-top";contentTop.innerHTML="<div><strong>مساحة الإدارة</strong><small>اختر القسم من القائمة الجانبية</small></div><span class='admin-secure-pill'>● اتصال آمن</span>";main.prepend(contentTop);
+ shell.append(sidebar,main);root.append(shell);
+ const overlay=document.createElement("button");overlay.type="button";overlay.className="admin-sidebar-overlay";overlay.setAttribute("aria-label","إغلاق القائمة");root.append(overlay);
+ function close(){sidebar.classList.remove("open");overlay.classList.remove("show");$("#adminMenuToggle")?.setAttribute("aria-expanded","false");}
+ function open(id){views.forEach((v,key)=>v.view.hidden=key!==id);nav.querySelectorAll(".admin-side-link").forEach(b=>b.classList.toggle("active",b.dataset.target===id));close();const active=views.get(id)?.view;active?.scrollIntoView({behavior:"smooth",block:"start"});}
+ $("#adminMenuToggle")?.addEventListener("click",()=>{sidebar.classList.toggle("open");overlay.classList.toggle("show");$("#adminMenuToggle").setAttribute("aria-expanded",sidebar.classList.contains("open")?"true":"false");});
+ overlay.onclick=close;open("overview");
+ const users=$("#usersList");if(users){const tools=document.createElement("div");tools.className="admin-user-tools";tools.innerHTML="<label for='adminStudentSearch'>ابحث عن طالب بالاسم أو البريد أو UID</label><input id='adminStudentSearch' type='search' placeholder='اكتب اسم الطالب أو البريد الإلكتروني...'><small>يمكنك إخفاء الطالب من المتصدرين أو إيقاف حسابه من بطاقة الطالب.</small>";users.before(tools);$("#adminStudentSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();users.querySelectorAll(".admin-item").forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q));});}
+}
+
+setupAdminNavigation();
 $("#adminLogout").onclick=async()=>{await signOut(auth);location.replace("admin-login");};$("#addQuestion").onclick=addQuestion;
 $("#gamificationTaskForm").onsubmit=async e=>{e.preventDefault();const gradeId=val("gamificationTaskGrade"),rewardXp=Number(val("gamificationTaskXp"));if(!gradesCache.some(g=>g.id===gradeId&&g.active!==false)||!Number.isInteger(rewardXp)||rewardXp<1||rewardXp>100)return report("اختر صفًا نشطًا وحدد مكافأة من 1 إلى 100 XP.","error");try{await addDoc(collection(db,"gamificationTasks"),{title:val("gamificationTaskTitle"),description:val("gamificationTaskDescription"),gradeId,rewardXp,published:checked("gamificationTaskPublished"),createdAt:serverTimestamp()});e.target.reset();report("تم حفظ المهمة التعليمية.","success");await refresh();}catch(x){failed(x);}};
 $("#manualXpForm").onsubmit=async e=>{e.preventDefault();const uid=val("manualXpUid"),amount=Number(val("manualXpAmount")),reason=val("manualXpReason");if(!uid||!Number.isInteger(amount)||amount<1||amount>500||reason.length<5)return report("أدخل UID صحيحًا ومكافأة من 1 إلى 500 وسببًا واضحًا.","error");try{const profileRef=doc(db,"publicProfiles",uid),txId=doc(collection(db,"xpTransactions")).id,txRef=doc(db,"xpTransactions",txId);await runTransaction(db,async transaction=>{const profileSnap=await transaction.get(profileRef);if(!profileSnap.exists())throw new Error("PUBLIC_PROFILE_MISSING");transaction.update(profileRef,{xp:(Number(profileSnap.data().xp)||0)+amount,updatedAt:serverTimestamp()});transaction.set(txRef,{uid,amount,sourceType:"manual",sourceId:txId,reason,createdAt:serverTimestamp()});});e.target.reset();report("تم تسجيل المكافأة وإضافة "+amount+" XP مع حفظ سجلها.","success");}catch(x){failed(x);}};
