@@ -29,7 +29,7 @@ async function dashboard(){
  const stats=el("section","student-home-stats");
  [["الملفات المتاحة",files.length,"📚"],["الاختبارات المتاحة",exams.length,"📝"],["نقاط الخبرة",xp.toLocaleString("ar-EG"),"✦"]].forEach(([label,value,icon])=>{const c=el("article","student-home-stat");c.append(el("span","student-home-stat-icon",icon),el("strong","",String(value)),el("small","",label));stats.append(c);});root.append(stats);
  const panel=el("section","platform-panel student-home-panel");panel.append(el("div","student-home-section-head","ابدأ من هنا"));
- const shortcuts=[["الملفات والملخصات","📚","library"],["بنك الاختبارات","📝","exams"],["إنجازاتي ونقاطي","🏅","gamification"],["لوحة المتصدرين","🏆","leaderboard"],["الإشعارات","🔔","notifications"],["مجتمع الطلاب","💬","community"]];
+ const shortcuts=[["الملفات والملخصات","📚","library"],["بنك الاختبارات","📝","exams"],["إنجازاتي ونقاطي","🏅","gamification"],["لوحة المتصدرين","🏆","leaderboard"],["ملفي الشخصي","👤","profile"],["مجتمع الطلاب","💬","community"]];
  const grid=el("div","student-home-shortcuts");shortcuts.forEach(([t,i,u])=>{const a=el("a","student-home-shortcut");a.href=u;a.append(el("span","",i),el("strong","",t));grid.append(a);});panel.append(grid);root.append(panel);
 }
 
