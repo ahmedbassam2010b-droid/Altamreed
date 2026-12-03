@@ -1,8 +1,8 @@
 /* Bawabet Al Tamreed Platform PWA v2 — main nursing platform only.
    Academy pages and teacher-academy assets remain available to administrators,
    but are intentionally outside the student app's offline package. */
-const CACHE_NAME = "bawabet-platform-v2";
-const RUNTIME_CACHE = "bawabet-runtime-v2";
+const CACHE_NAME = "bawabet-platform-v3";
+const RUNTIME_CACHE = "bawabet-runtime-v3";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
