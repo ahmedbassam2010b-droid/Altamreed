@@ -14,15 +14,15 @@
     if (typeof navigator.getInstalledRelatedApps !== 'function') return false;
     try {
       const apps = await navigator.getInstalledRelatedApps();
-      const expectedId = new URL('https://bawabet-altamreed.com/').href.replace(/\\/$/, '');
+      const expectedId = new URL('https://bawabet-altamreed.com/').href.replace(/\/$/, '');
       const expectedUrl = new URL('/manifest.webmanifest', window.location.origin).href;
       return apps.some(app => {
         if (app.platform !== 'webapp') return false;
         const appId = typeof app.id === 'string' && app.id
-          ? new URL(app.id, window.location.origin).href.replace(/\\/$/, '')
+          ? new URL(app.id, window.location.origin).href.replace(/\/$/, '')
           : '';
         const appUrl = typeof app.url === 'string' && app.url
-          ? new URL(app.url, window.location.origin).href.replace(/\\/$/, '')
+          ? new URL(app.url, window.location.origin).href.replace(/\/$/, '')
           : '';
         return appId === expectedId || appUrl === expectedUrl || appUrl === expectedId;
       });
