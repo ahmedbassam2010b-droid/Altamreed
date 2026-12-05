@@ -1,44 +1,64 @@
 import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
-const params=new URLSearchParams(location.search);
-const file=params.get("file");
-const title=params.get("title")||"ملف تعليمي";
-const titleNode=document.getElementById("docTitle");
-const status=document.getElementById("status");
-const pagesNode=document.getElementById("pages");
-const info=document.getElementById("pageInfo");
-titleNode.textContent=title;
-let pdf=null,current=1,scale=1.35,rendering=false;
-const canvases=[];
-function updateControls(){info.textContent=pdf?current+" / "+pdf.numPages:"—";document.getElementById("prev").disabled=current<=1;document.getElementById("next").disabled=!pdf||current>=pdf.numPages;}
-async function renderPage(n){
- if(!pdf||rendering)return;
- rendering=true;current=n;updateControls();status.hidden=true;
- try{
-  const page=await pdf.getPage(n),viewport=page.getViewport({scale});
-  let canvas=canvases[n-1];
-  if(!canvas){canvas=document.createElement("canvas");canvas.className="page";canvases[n-1]=canvas;pagesNode.append(canvas);}
-  const context=canvas.getContext("2d");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-  await page.render({canvasContext:context,viewport}).promise;
-  canvas.scrollIntoView({behavior:"smooth",block:"start"});
- }catch(e){showError("تعذر عرض الصفحة: "+e.message);}
- finally{rendering=false;updateControls();}
+
+const params = new URLSearchParams(location.search);
+const file = params.get("file");
+const title = params.get("title") || "ملف تعليمي";
+const titleNode = document.getElementById("docTitle");
+const status = document.getElementById("status");
+const pagesNode = document.getElementById("pages");
+
+titleNode.textContent = title;
+
+function showError(message) {
+  status.hidden = false;
+  status.className = "error";
+  status.textContent = message;
 }
-function showError(message){status.hidden=false;status.className="error";status.textContent=message;}
-if(!file){showError("لم يتم تحديد رابط ملف PDF.");}
-else{
- try{
-  const task=pdfjsLib.getDocument({url:file,withCredentials:false,disableRange:true,disableStream:true,disableAutoFetch:true});
-  pdf=await task.promise;
-  status.hidden=true;
-  await renderPage(1);
- }catch(e){showError("لم نتمكن من فتح الملف. قد يكون رابط الملف غير متاح أو يمنع المتصفح الوصول إليه. التفاصيل: "+e.message);}
+
+async function renderWholeDocument(pdf) {
+  pagesNode.replaceChildren();
+  status.hidden = false;
+  status.className = "status";
+
+  // Render every page in document order so students can scroll through
+  // the complete PDF without using next/previous or zoom controls.
+  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+    status.textContent = `جاري عرض صفحات الملف: ${pageNumber} من ${pdf.numPages}`;
+
+    const page = await pdf.getPage(pageNumber);
+    const viewport = page.getViewport({ scale: 1.5 });
+    const canvas = document.createElement("canvas");
+    canvas.className = "page";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", `صفحة ${pageNumber} من ${pdf.numPages}`);
+
+    const context = canvas.getContext("2d", { alpha: false });
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    pagesNode.appendChild(canvas);
+
+    await page.render({ canvasContext: context, viewport }).promise;
+    page.cleanup();
+  }
+
+  status.hidden = true;
 }
-document.getElementById("prev").addEventListener("click",()=>{if(current>1)renderPage(current-1);});
-document.getElementById("next").addEventListener("click",()=>{if(pdf&&current<pdf.numPages)renderPage(current+1);});
-document.getElementById("zoomIn").addEventListener("click",()=>{if(!pdf)return;scale=Math.min(2.5,scale+.15);rerenderAll();});
-document.getElementById("zoomOut").addEventListener("click",()=>{if(!pdf)return;scale=Math.max(.6,scale-.15);rerenderAll();});
-async function rerenderAll(){
- if(rendering||!pdf)return;
- await renderPage(current);
+
+if (!file) {
+  showError("لم يتم تحديد رابط ملف PDF.");
+} else {
+  try {
+    const task = pdfjsLib.getDocument({
+      url: file,
+      withCredentials: false,
+      disableRange: true,
+      disableStream: true,
+      disableAutoFetch: true
+    });
+    const pdf = await task.promise;
+    await renderWholeDocument(pdf);
+  } catch (error) {
+    showError("لم نتمكن من فتح الملف. قد يكون رابط الملف غير متاح أو يمنع المتصفح الوصول إليه. التفاصيل: " + error.message);
+  }
 }
