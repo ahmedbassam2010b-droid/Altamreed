@@ -85,19 +85,22 @@ async function library(){
  heading("المكتبة التعليمية","اختر المادة ثم تصفح ملفاتها وفصولها.");
  const [items,subjects]=await Promise.all([rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId)))]);
  const groups=new Map();subjects.forEach(x=>groups.set(x.id,{title:x.title||"مادة تعليمية",items:[]}));items.forEach(x=>{const k=x.subjectId||x.subjectTitle||x.category||"other";if(!groups.has(k))groups.set(k,{title:x.subjectTitle||x.category||"ملفات تعليمية",items:[]});groups.get(k).items.push(x);});
- const generalSurgery=[...groups.values()].find(g=>/general\\s*surgery|الجراحة العامة/i.test(g.title));
- if(generalSurgery){
-  const sourceFiles=[
-   {title:"General Surgery — Chapter One",file:"General Surgery - Chapter One (بوابة التمريض) (1).pdf",chapterTitle:"Chapter One"},
-   {title:"General Surgery — Chapters Two & Three",file:"General Surgery - Chapters Two & Three (بوابة التمريض) (1).pdf",chapterTitle:"Chapters Two & Three"}
-  ];
-  sourceFiles.forEach(file=>{
-   const url="/content/general-surgery/"+encodeURIComponent(file.file);
-   if(!generalSurgery.items.some(item=>item.url===url||item.title===file.title)){
-    generalSurgery.items.push({id:"source-"+file.chapterTitle,subjectTitle:generalSurgery.title,title:file.title,chapterTitle:file.chapterTitle,description:"ملف PDF الأصلي كما تم رفعه إلى مستودع بوابة التمريض.",type:"PDF",url});
-   }
-  });
- }
+ const generalSurgery=[...groups.values()].find(g=>/general\s*surgery|الجراحة العامة/i.test(g.title))||{title:"General Surgery",items:[]};
+ if(![...groups.values()].includes(generalSurgery))groups.set("general-surgery",generalSurgery);
+ const sourceFiles=[
+  {title:"General Surgery — Chapter One",file:"General Surgery - Chapter One (بوابة التمريض) (1).pdf",chapterTitle:"Chapter One"},
+  {title:"General Surgery — Chapters Two & Three",file:"General Surgery - Chapters Two & Three (بوابة التمريض) (1).pdf",chapterTitle:"Chapters Two & Three"},
+  {title:"General Surgery — Chapter Four",file:"General Surgery - Chapter Four (بوابة التمريض) (1).pdf",chapterTitle:"Chapter Four"},
+  {title:"General Surgery — Chapter Five",file:"General Surgery - Chapter Five (بوابة التمريض) (1).pdf",chapterTitle:"Chapter Five"},
+  {title:"General Surgery — Chapter Six",file:"General Surgery - Chapter Six (بوابة التمريض) (1).pdf",chapterTitle:"Chapter Six"},
+  {title:"General Surgery — Chapter Seven",file:"General Surgery - Chapter Seven (بوابة التمريض) (1).pdf",chapterTitle:"Chapter Seven"}
+ ];
+ sourceFiles.forEach((file,index)=>{
+  const url="/content/general-surgery/"+encodeURIComponent(file.file);
+  if(!generalSurgery.items.some(item=>item.url===url||item.title===file.title)){
+   generalSurgery.items.push({id:"general-surgery-source-"+(index+1),subjectTitle:generalSurgery.title,title:file.title,chapterTitle:file.chapterTitle,description:"ملف PDF الأصلي كما رُفع إلى مستودع بوابة التمريض.",type:"PDF",url});
+  }
+ });
  const grid=el("section","platform-grid");root.append(grid);
  function openGroup(g){grid.replaceChildren();const crumb=el("nav","academic-breadcrumb");crumb.append(btn("كل مواد المكتبة",render,"btn btn-secondary"),el("strong","",g.title));grid.append(crumb);if(!g.items.length){grid.append(el("p","platform-empty","لا توجد ملفات مضافة لهذه المادة بعد. ستظهر هنا بعد رفعها من لوحة الإدارة."));return;}const chapters=new Map();g.items.forEach(x=>{const k=(x.chapterTitle||"ملفات عامة").trim();if(!chapters.has(k))chapters.set(k,[]);chapters.get(k).push(x);});chapters.forEach((files,title)=>{const section=el("section","library-chapter-section");section.append(el("h2","",title));const list=el("div","platform-grid");files.forEach(x=>{const c=el("article","platform-card library-resource-card");c.append(el("h3","",x.title||"ملف تعليمي"),el("p","",x.description||"ملف من المكتبة التعليمية"),el("small","",x.type||"ملف"));const link=el("a","btn btn-primary","فتح الملف");let url;try{url=new URL(x.url,location.href);if(!["https:","http:"].includes(url.protocol))throw Error("invalid");}catch(e){url=null;link.setAttribute("aria-disabled","true");link.classList.add("is-disabled");}if(url)link.href="pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(x.title||"عرض الملف");c.append(link);list.append(c);});section.append(list);grid.append(section);});}
  function render(){grid.replaceChildren();if(!groups.size){grid.append(el("p","platform-empty","لا توجد مواد مضافة للمكتبة في هذا الصف."));return;}[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"ar")).forEach(g=>{const c=card(g.title,"ملفات وملخصات المادة","#",g.items.length?g.items.length+" ملف":"جاهزة لاستقبال الملفات");c.classList.add("library-subject-card");c.dataset.icon="📚";c.addEventListener("click",e=>{e.preventDefault();openGroup(g);});grid.append(c);});}
