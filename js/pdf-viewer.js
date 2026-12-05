@@ -28,17 +28,10 @@ function showError(message){status.hidden=false;status.className="error";status.
 if(!file){showError("لم يتم تحديد رابط ملف PDF.");}
 else{
  try{
-  const task=pdfjsLib.getDocument({url:file,withCredentials:false});
+  const task=pdfjsLib.getDocument({url:file,withCredentials:false,disableRange:true,disableStream:true,disableAutoFetch:true});
   pdf=await task.promise;
   status.hidden=true;
-  for(let n=1;n<=pdf.numPages;n++){
-   const page=await pdf.getPage(n),viewport=page.getViewport({scale:scale});
-   const canvas=document.createElement("canvas");canvas.className="page";canvas.dataset.page=String(n);
-   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-   pagesNode.append(canvas);canvases[n-1]=canvas;
-   await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
-  }
-  current=1;updateControls();
+  await renderPage(1);
  }catch(e){showError("لم نتمكن من فتح الملف. قد يكون رابط الملف غير متاح أو يمنع المتصفح الوصول إليه. التفاصيل: "+e.message);}
 }
 document.getElementById("prev").addEventListener("click",()=>{if(current>1)renderPage(current-1);});
@@ -46,8 +39,6 @@ document.getElementById("next").addEventListener("click",()=>{if(pdf&&current<pd
 document.getElementById("zoomIn").addEventListener("click",()=>{if(!pdf)return;scale=Math.min(2.5,scale+.15);rerenderAll();});
 document.getElementById("zoomOut").addEventListener("click",()=>{if(!pdf)return;scale=Math.max(.6,scale-.15);rerenderAll();});
 async function rerenderAll(){
- if(rendering)return;rendering=true;
- try{for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),viewport=page.getViewport({scale});const canvas=canvases[n-1];canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;}}
- catch(e){showError("تعذر تغيير حجم العرض: "+e.message);}
- finally{rendering=false;updateControls();}
+ if(rendering||!pdf)return;
+ await renderPage(current);
 }
