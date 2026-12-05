@@ -10,24 +10,23 @@
     !/crios|fxios|edgios|opios/i.test(navigator.userAgent);
 
   async function isBawabetRelatedAppInstalled() {
+    // true = confirmed installed; false = supported API says not found;
+    // null = this browser cannot reliably verify installation.
     if (isStandalone()) return true;
-    if (typeof navigator.getInstalledRelatedApps !== 'function') return false;
+    if (typeof navigator.getInstalledRelatedApps !== 'function') return null;
     try {
       const apps = await navigator.getInstalledRelatedApps();
-      const expectedId = new URL('https://bawabet-altamreed.com/').href.replace(/\/$/, '');
-      const expectedUrl = new URL('/manifest.webmanifest', window.location.origin).href;
-      return apps.some(app => {
-        if (app.platform !== 'webapp') return false;
-        const appId = typeof app.id === 'string' && app.id
-          ? new URL(app.id, window.location.origin).href.replace(/\/$/, '')
-          : '';
-        const appUrl = typeof app.url === 'string' && app.url
-          ? new URL(app.url, window.location.origin).href.replace(/\/$/, '')
-          : '';
-        return appId === expectedId || appUrl === expectedUrl || appUrl === expectedId;
-      });
+      const normalize = value => {
+        if (typeof value !== 'string' || !value.trim()) return '';
+        try { return new URL(value, window.location.origin).href.replace(/\/$/, ''); }
+        catch (_) { return ''; }
+      };
+      const expectedId = normalize('https://bawabet-altamreed.com/');
+      const expectedUrl = normalize('https://bawabet-altamreed.com/manifest.webmanifest');
+      return apps.some(app => app.platform === 'webapp' &&
+        (normalize(app.id) === expectedId || normalize(app.url) === expectedUrl));
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
@@ -56,7 +55,6 @@
   let installButton = null;
   let overlay = null;
   let prepared = false;
-  let installAccepted = false;
 
   const assetsToPrepare = [
     '/', '/manifest.webmanifest', '/assets/images/logo.png',
@@ -154,7 +152,6 @@
         promptEvent.prompt();
         const choice = await promptEvent.userChoice;
         if (choice && choice.outcome === 'accepted') {
-          installAccepted = true;
           el('biInstall').classList.add('bi-hidden');
           el('biProgressArea').classList.add('bi-hidden');
           el('biPendingArea').classList.remove('bi-hidden');
@@ -205,13 +202,23 @@
     // On supported Android browsers, invoke the native prompt immediately
     // within the user's click gesture. Do not wait for fake preparation progress.
     if (!installPrompt) {
-      el('biTitle').textContent = 'التثبيت غير متاح حاليًا';
-      el('biIntro').textContent = 'لم يرسل المتصفح نافذة التثبيت، ولم نتمكن من التأكد أن التطبيق مثبت على هذا الجهاز.';
+      const installed = await isBawabetRelatedAppInstalled();
+      if (installed === true) {
+        showInstalledState();
+        return;
+      }
+      el('biTitle').textContent = installed === false
+        ? 'التطبيق غير مثبت على هذا المتصفح'
+        : 'تعذر التأكد من حالة التثبيت';
+      el('biIntro').textContent = installed === false
+        ? 'المتصفح لم يجد نسخة مثبتة مرتبطة ببوابة التمريض.'
+        : 'المتصفح الحالي لا يتيح لنا فحص التطبيقات المثبتة على الهاتف بشكل موثوق.';
       el('biProgressArea').classList.add('bi-hidden');
-      el('biManualArea').classList.add('bi-hidden');
+      el('biManualArea').classList.remove('bi-hidden');
       el('biInstall').classList.add('bi-hidden');
-      el('biPendingArea').classList.remove('bi-hidden');
-      el('biPendingArea').innerHTML = '<p>جرّب فتح الموقع من المتصفح المدعوم للتثبيت.</p>';
+      el('biPendingArea').classList.add('bi-hidden');
+      setPlatformInstructions(root);
+      el('biManualNote').textContent += ' إذا كانت أيقونة بوابة التمريض موجودة بالفعل، افتحها من الشاشة الرئيسية. عدم ظهورها هنا لا يثبت وحده أن التطبيق غير مثبت.';
       return;
     }
 
@@ -227,8 +234,7 @@
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
       if (choice && choice.outcome === 'accepted') {
-        installAccepted = true;
-        el('biTitle').textContent = 'جارٍ إكمال التثبيت';
+            el('biTitle').textContent = 'جارٍ إكمال التثبيت';
         el('biIntro').textContent = 'وافقْت على التثبيت. ننتظر تأكيد Chrome؛ لا نعرض النجاح قبل وصوله.';
         el('biPendingArea').classList.remove('bi-hidden');
         el('biPendingArea').innerHTML = '<p>جارٍ انتظار تأكيد المتصفح لإتمام تثبيت بوابة التمريض...</p>';
@@ -236,8 +242,10 @@
         el('biTitle').textContent = 'لم يتم التثبيت';
         el('biIntro').textContent = 'تم إلغاء نافذة التثبيت. يمكنك الضغط على زر التثبيت للمحاولة مرة أخرى.';
         el('biInstall').textContent = 'المحاولة مرة أخرى';
-        el('biInstall').classList.remove('bi-hidden');
-        installPrompt = promptEvent;
+        el('biInstall').classList.add('bi-hidden');
+        el('biManual').classList.remove('bi-hidden');
+        el('biManualArea').classList.remove('bi-hidden');
+        setPlatformInstructions(root);
       }
     } catch (_) {
       el('biTitle').textContent = 'تعذر بدء التثبيت';
