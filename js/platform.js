@@ -38,8 +38,8 @@ async function showDailyChallengePopup(){const item=await dailyChallengeData();i
 async function dashboard(){
  heading("مساحتك التعليمية","كل أدوات المذاكرة والملفات والاختبارات في مكان واحد.");
  const [files,subjects,exams,profile]=await Promise.all([rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId))),rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),getDoc(doc(db,"publicProfiles",user.uid))]);
-  const surgerySubjectIds=new Set(subjects.filter(x=>/general\\s*surgery|الجراحة العامة/i.test(x.title||"")).map(x=>x.id));
-  const surgeryFiles=files.filter(x=>surgerySubjectIds.has(x.subjectId)||/general\\s*surgery|الجراحة العامة|general-surgery/i.test(((x.subjectTitle||"")+" "+(x.title||"")+" "+(x.url||"")).toLowerCase()));
+  const surgerySubjectIds=new Set(subjects.filter(x=>/general\s*surgery|الجراحة العامة/i.test(x.title||"")).map(x=>x.id));
+  const surgeryFiles=files.filter(x=>surgerySubjectIds.has(x.subjectId)||/general\s*surgery|الجراحة العامة|general-surgery/i.test(((x.subjectTitle||"")+" "+(x.title||"")+" "+(x.url||"")).toLowerCase()));
   const availableFileCount=files.length+Math.max(0,6-surgeryFiles.length);
  const xp=Math.max(0,Number(profile.data()?.xp)||0);
  const hero=el("section","student-home-hero"),copy=el("div","student-home-copy");
