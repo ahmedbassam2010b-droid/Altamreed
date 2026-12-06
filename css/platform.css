@@ -404,3 +404,87 @@ body.student-menu-open{overflow:hidden}
 .ba-leader-hero{overflow:hidden;margin-bottom:17px;padding:clamp(20px,4vw,34px);border-radius:26px;background:radial-gradient(circle at 50% 0,rgba(255,211,105,.24),transparent 42%),linear-gradient(130deg,#102d4a,#15556a 65%,#168b83);color:#fff;box-shadow:0 16px 40px rgba(22,67,100,.16)}.ba-leader-intro{text-align:center}.ba-leader-kicker{color:#a6f0e3}.ba-leader-intro h2{margin:8px 0;color:#fff;font-size:clamp(25px,4vw,36px)}.ba-leader-intro p{max-width:620px;margin:0 auto;color:#d4e8ef;font-size:13px}.ba-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;margin-top:25px}.ba-podium-card{display:flex;min-width:0;min-height:190px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:15px 8px;border:1px solid rgba(255,255,255,.2);border-radius:20px;background:rgba(255,255,255,.1);text-align:center}.ba-podium-card.is-champion{min-height:225px;background:linear-gradient(145deg,rgba(255,218,128,.25),rgba(255,255,255,.12));border-color:rgba(255,218,128,.65);transform:translateY(-8px)}.ba-podium-medal{font-size:29px}.ba-podium-avatar{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.45);font-size:22px;font-weight:950}.ba-podium-card.is-champion .ba-podium-avatar{width:66px;height:66px;border-color:#ffda80;background:rgba(255,218,128,.2)}.ba-podium-card strong{max-width:100%;overflow-wrap:anywhere;color:#fff;font-size:13px}.ba-podium-card>span:not(.ba-podium-medal){font-size:10px;color:#c8e3e8}.ba-podium-card b{color:#ffe19a;font-size:16px}.ba-you-tag{display:inline-flex;padding:4px 8px;border-radius:99px;background:#e6f8f3;color:#128576;font-size:10px;font-weight:950}.ba-podium-card .ba-you-tag{background:#fff;color:#167e76}
 .ba-leader-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.ba-leader-stat{display:grid;gap:5px;padding:15px;border:1px solid #e1eaf4;border-radius:17px;background:#fff;box-shadow:0 6px 18px rgba(43,78,125,.045)}.ba-leader-stat>span{font-size:21px}.ba-leader-stat small{color:#7d8da2;font-size:11px}.ba-leader-stat strong{color:#274667;font-size:21px;font-weight:950}.ba-ranking-panel{margin:16px 0}.ba-ranking-heading{margin-bottom:14px}.ba-ranking-heading>div{font-size:20px;font-weight:950;color:#263e5d}.ba-ranking-heading p{margin:3px 0 0;font-size:12px}.ba-ranking-row{display:flex;align-items:center;gap:12px;margin-top:9px;padding:12px;border:1px solid #e7edf5;border-radius:15px;background:#fff}.ba-ranking-row.is-current-user{border-color:#24b4a5;background:#f0fbf8}.ba-ranking-number{width:30px;color:#8b9aab;font-size:14px;font-weight:950;text-align:center}.ba-ranking-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:#eaf3ff;color:#2878e8;font-weight:950}.ba-ranking-person{display:grid;gap:3px;min-width:0;flex:1}.ba-ranking-person strong{color:#29425f;font-size:13px;overflow-wrap:anywhere}.ba-ranking-person small{color:#8b99aa;font-size:10px}.ba-ranking-score{color:#168d82;font-size:13px;white-space:nowrap}.ba-leader-note{padding:12px 15px;border-radius:13px;background:#edf5ff;color:#657c97;font-size:11px;text-align:center}
 @media(max-width:680px){.ba-achievement-grid{grid-template-columns:1fr}.ba-podium{gap:7px}.ba-podium-card{min-height:170px;padding:12px 5px}.ba-podium-card.is-champion{min-height:200px}.ba-podium-card strong{font-size:11px}.ba-podium-card b{font-size:13px}.ba-podium-avatar{width:44px;height:44px}.ba-leader-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ba-ranking-row{gap:8px;padding:10px}.ba-ranking-score{font-size:11px}}
+
+/* FINAL VISUAL LAYER — student profile and leaderboard */
+.platform-root[data-page="profile"],.platform-root[data-page="leaderboard"]{width:min(1180px,calc(100% - 32px))!important;margin:26px auto 56px!important}
+.platform-root[data-page="profile"] .platform-heading,.platform-root[data-page="leaderboard"] .platform-heading{padding:clamp(22px,4vw,38px)!important;margin:0 0 22px!important;border-radius:26px!important;background:linear-gradient(125deg,#102d4a 0%,#174d69 58%,#168f89 100%)!important;color:#fff!important;box-shadow:0 16px 40px rgba(13,49,77,.17)!important;position:relative!important;overflow:hidden!important}
+.platform-root[data-page="profile"] .platform-heading:after,.platform-root[data-page="leaderboard"] .platform-heading:after{content:"✦";position:absolute;left:28px;bottom:-35px;font-size:150px;line-height:1;color:rgba(255,255,255,.07);pointer-events:none}
+.platform-root[data-page="profile"] .platform-heading .eyebrow,.platform-root[data-page="leaderboard"] .platform-heading .eyebrow{color:#a9eee4!important;font-weight:900!important;letter-spacing:2px!important}
+.platform-root[data-page="profile"] .platform-heading h1,.platform-root[data-page="leaderboard"] .platform-heading h1{color:#fff!important;font-size:clamp(27px,4vw,39px)!important;font-weight:950!important;margin:8px 0!important}
+.platform-root[data-page="profile"] .platform-heading .muted,.platform-root[data-page="leaderboard"] .platform-heading .muted{color:#d8eaf0!important;font-size:14px!important}
+.platform-root[data-page="profile"] .student-profile-hero{display:grid!important;grid-template-columns:1fr auto!important;gap:22px!important;padding:clamp(20px,4vw,34px)!important;border:1px solid #dceaf2!important;border-radius:26px!important;background:linear-gradient(135deg,#fff 0%,#eff8fc 58%,#e6f7f3 100%)!important;box-shadow:0 15px 38px rgba(25,65,94,.09)!important;position:relative!important;overflow:hidden!important}
+.platform-root[data-page="profile"] .student-profile-identity{display:flex!important;align-items:center!important;gap:17px!important}
+.platform-root[data-page="profile"] .student-profile-avatar{width:82px!important;height:82px!important;display:grid!important;place-items:center!important;border-radius:26px!important;background:linear-gradient(145deg,#123b5a,#159d98)!important;color:#fff!important;font-size:34px!important;font-weight:950!important;box-shadow:0 10px 24px #155e7133!important}
+.platform-root[data-page="profile"] .student-profile-kicker{color:#168f8c!important;font-size:10px!important;font-weight:950!important;letter-spacing:1.6px!important}
+.platform-root[data-page="profile"] .student-profile-identity h2{color:#183b59!important;font-size:clamp(21px,3vw,29px)!important;margin:5px 0!important}
+.platform-root[data-page="profile"] .student-profile-subtitle{color:#71869a!important}
+.platform-root[data-page="profile"] .student-profile-level{display:inline-flex!important;margin-top:7px!important;padding:6px 12px!important;border-radius:99px!important;background:#dff5f0!important;color:#087c73!important;font-size:12px!important;font-weight:900!important}
+.platform-root[data-page="profile"] .student-profile-xp{min-width:160px!important;align-self:center!important;padding:18px!important;border-radius:21px!important;background:linear-gradient(145deg,#123b5a,#176d78)!important;color:#fff!important;text-align:center!important;box-shadow:0 10px 25px #123b5a26!important}
+.platform-root[data-page="profile"] .student-profile-xp-label{display:block!important;color:#cce8ec!important;font-size:12px!important}
+.platform-root[data-page="profile"] .student-profile-xp strong{display:inline-block!important;font-size:38px!important;font-weight:950!important;line-height:1.2!important}
+.platform-root[data-page="profile"] .student-profile-xp>span:last-child{margin-right:5px!important;color:#b6e8df!important;font-weight:900!important}
+.platform-root[data-page="profile"] .student-profile-progress-wrap{grid-column:1/-1!important;padding-top:16px!important;border-top:1px solid #dce9ed!important}
+.platform-root[data-page="profile"] .student-profile-progress-meta{display:flex!important;justify-content:space-between!important;gap:10px!important;color:#5c7488!important;font-size:12px!important}
+.platform-root[data-page="profile"] .student-profile-progress{height:11px!important;margin:9px 0!important;border-radius:99px!important;background:#dce9ef!important;overflow:hidden!important}
+.platform-root[data-page="profile"] .student-profile-progress span{display:block!important;height:100%!important;border-radius:99px!important;background:linear-gradient(90deg,#1d8cda,#16b69e)!important}
+.platform-root[data-page="profile"] .student-profile-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:13px!important;margin:18px 0!important}
+.platform-root[data-page="profile"] .student-profile-stat{display:grid!important;gap:7px!important;padding:17px!important;border:1px solid #e0eaf1!important;border-radius:19px!important;background:#fff!important;box-shadow:0 7px 20px rgba(26,67,95,.055)!important}
+.platform-root[data-page="profile"] .student-profile-stat-icon{font-size:24px!important}
+.platform-root[data-page="profile"] .student-profile-stat strong{color:#173f60!important;font-size:25px!important;font-weight:950!important}
+.platform-root[data-page="profile"] .student-profile-stat small{color:#7a8da0!important;font-size:11px!important}
+.platform-root[data-page="profile"] .student-profile-columns{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}
+.platform-root[data-page="profile"] .student-profile-panel,.platform-root[data-page="profile"] .ba-achievement-panel{padding:clamp(17px,3vw,25px)!important;border:1px solid #e0eaf1!important;border-radius:23px!important;background:#fff!important;box-shadow:0 9px 26px rgba(26,67,95,.055)!important}
+.platform-root[data-page="profile"] .student-profile-section-title{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-bottom:17px!important;color:#1a4564!important;font-size:17px!important;font-weight:950!important}
+.platform-root[data-page="profile"] .student-profile-badges{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.platform-root[data-page="profile"] .student-profile-badge{display:grid!important;gap:6px!important;padding:13px!important;border-radius:16px!important;background:linear-gradient(145deg,#eff9f7,#f5f8fc)!important;border:1px solid #dcefe9!important}
+.platform-root[data-page="profile"] .student-profile-badge>span{font-size:23px!important}
+.platform-root[data-page="profile"] .student-profile-badge strong{color:#21445f!important;font-size:13px!important}
+.platform-root[data-page="profile"] .student-profile-badge small{color:#73889a!important;font-size:10px!important;line-height:1.6!important}
+.platform-root[data-page="profile"] .student-profile-badge.is-locked{filter:grayscale(1)!important;opacity:.65!important;background:#f5f7f9!important}
+.platform-root[data-page="profile"] .platform-field{display:grid!important;gap:7px!important;margin:12px 0!important;color:#47647a!important;font-weight:800!important}
+.platform-root[data-page="profile"] .platform-field input{width:100%!important;min-height:45px!important;padding:10px 12px!important;border:1px solid #dce7ef!important;border-radius:12px!important;background:#f9fbfd!important;color:#21445f!important}
+.platform-root[data-page="profile"] .ba-achievement-panel{grid-column:1/-1!important;background:linear-gradient(145deg,#fff,#f4faff)!important}
+.platform-root[data-page="profile"] .ba-achievement-head h2{font-size:25px!important;color:#173f60!important}
+.platform-root[data-page="profile"] .ba-achievement-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.platform-root[data-page="profile"] .ba-achievement-card{min-height:160px!important;align-items:center!important;border-radius:19px!important;transition:transform .2s,box-shadow .2s!important}
+.platform-root[data-page="profile"] .ba-achievement-card:hover{transform:translateY(-3px)!important;box-shadow:0 12px 26px rgba(28,72,104,.1)!important}
+.platform-root[data-page="profile"] .ba-achievement-emblem{width:62px!important;height:62px!important;flex-basis:62px!important;font-size:30px!important;border-radius:20px!important}
+.platform-root[data-page="leaderboard"] .ba-leader-hero{padding:clamp(22px,4vw,42px)!important;border-radius:30px!important;background:radial-gradient(circle at 50% 0,rgba(255,211,105,.27),transparent 45%),linear-gradient(125deg,#102b49 0%,#164f68 58%,#128c84 100%)!important;box-shadow:0 20px 48px rgba(16,54,80,.2)!important}
+.platform-root[data-page="leaderboard"] .ba-leader-intro h2{font-size:clamp(29px,5vw,43px)!important;text-shadow:0 4px 15px #061c3833!important}
+.platform-root[data-page="leaderboard"] .ba-podium{max-width:850px!important;margin:34px auto 5px!important;gap:16px!important}
+.platform-root[data-page="leaderboard"] .ba-podium-card{min-height:205px!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.07))!important;backdrop-filter:blur(8px)!important}
+.platform-root[data-page="leaderboard"] .ba-podium-card.is-champion{min-height:245px!important;border:2px solid #ffdc83!important;background:linear-gradient(145deg,rgba(255,218,128,.3),rgba(255,255,255,.13))!important;box-shadow:0 15px 35px #061c3844!important}
+.platform-root[data-page="leaderboard"] .ba-podium-card.is-champion .ba-podium-medal{font-size:40px!important;filter:drop-shadow(0 5px 8px #ffcf6b66)!important}
+.platform-root[data-page="leaderboard"] .ba-podium-card.is-champion b{font-size:21px!important}
+.platform-root[data-page="leaderboard"] .ba-leader-stats{gap:14px!important}
+.platform-root[data-page="leaderboard"] .ba-leader-stat{padding:20px!important;border-radius:20px!important;border:1px solid #dfebf1!important;box-shadow:0 9px 25px rgba(24,64,93,.07)!important}
+.platform-root[data-page="leaderboard"] .ba-leader-stat>span{display:grid!important;place-items:center!important;width:43px!important;height:43px!important;border-radius:14px!important;background:#eaf7f5!important}
+.platform-root[data-page="leaderboard"] .ba-leader-stat strong{font-size:26px!important}
+.platform-root[data-page="leaderboard"] .ba-ranking-panel{padding:22px!important;border-radius:23px!important;border:1px solid #e0eaf1!important;background:#fff!important;box-shadow:0 9px 26px rgba(26,67,95,.055)!important}
+.platform-root[data-page="leaderboard"] .ba-ranking-heading>div{font-size:22px!important;color:#173f60!important}
+.platform-root[data-page="leaderboard"] .ba-ranking-row{min-height:67px!important;border-radius:16px!important;transition:transform .16s,box-shadow .16s!important}
+.platform-root[data-page="leaderboard"] .ba-ranking-row:hover{transform:translateX(-3px)!important;box-shadow:0 8px 18px rgba(27,69,99,.08)!important}
+.platform-root[data-page="leaderboard"] .ba-ranking-row:first-of-type .ba-ranking-number{color:#c28b1d!important;font-size:20px!important}
+.platform-root[data-page="leaderboard"] .ba-ranking-row.is-current-user{border:2px solid #24b4a5!important;background:#effbf8!important}
+.platform-root[data-page="leaderboard"] .ba-leader-note{margin-top:17px!important;border:1px solid #dceaf4!important;border-radius:15px!important}
+@media(max-width:760px){
+ .platform-root[data-page="profile"],.platform-root[data-page="leaderboard"]{width:calc(100% - 20px)!important;margin:14px auto 34px!important}
+ .platform-root[data-page="profile"] .student-profile-hero{grid-template-columns:1fr!important;gap:16px!important}
+ .platform-root[data-page="profile"] .student-profile-xp{width:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important}
+ .platform-root[data-page="profile"] .student-profile-xp strong{font-size:29px!important}
+ .platform-root[data-page="profile"] .student-profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .platform-root[data-page="profile"] .student-profile-stat{padding:13px!important}
+ .platform-root[data-page="profile"] .student-profile-stat strong{font-size:22px!important}
+ .platform-root[data-page="profile"] .student-profile-columns{grid-template-columns:1fr!important}
+ .platform-root[data-page="profile"] .ba-achievement-grid{grid-template-columns:1fr!important}
+ .platform-root[data-page="profile"] .student-profile-badges{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .platform-root[data-page="leaderboard"] .ba-podium{gap:7px!important;margin-top:23px!important}
+ .platform-root[data-page="leaderboard"] .ba-podium-card{min-height:175px!important;padding:10px 5px!important}
+ .platform-root[data-page="leaderboard"] .ba-podium-card.is-champion{min-height:202px!important}
+ .platform-root[data-page="leaderboard"] .ba-podium-card strong{font-size:11px!important}
+ .platform-root[data-page="leaderboard"] .ba-podium-card b{font-size:13px!important}
+ .platform-root[data-page="leaderboard"] .ba-leader-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .platform-root[data-page="leaderboard"] .ba-leader-stat{padding:14px!important}
+ .platform-root[data-page="leaderboard"] .ba-leader-stat strong{font-size:21px!important}
+ .platform-root[data-page="leaderboard"] .ba-ranking-panel{padding:15px!important}
+}
