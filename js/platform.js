@@ -37,20 +37,12 @@ async function dailyChallengeData(){const items=await rows("dailyChallenges",que
 async function showDailyChallengePopup(){const item=await dailyChallengeData();if(!item)return;const responseRef=doc(db,"challengeResponses",item.id+"_"+user.uid),old=await getDoc(responseRef);if(old.exists())return;const overlay=el("div","daily-challenge-overlay"),panel=el("section","daily-challenge-modal");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.append(el("p","daily-challenge-kicker","تحدي بوابة التمريض اليومي"),el("h2","",item.title||"تحدي اليوم"),el("p","daily-challenge-question",item.question||""),el("p","daily-challenge-reward","المكافأة بعد اعتماد الإدارة: "+Math.max(0,Math.min(40,(item.rewardXp==null?10:Number(item.rewardXp))))+" XP"));const form=el("form","daily-challenge-form");(item.choices||[]).forEach((choice,index)=>{const label=el("label","exam-option"),radio=el("input");radio.type="radio";radio.name="dailyChoice";radio.value=String(index);radio.required=true;label.append(radio,el("span","",choice));form.append(label);});const submit=el("button","btn btn-primary","إرسال الإجابة"),later=btn("لاحقًا",()=>overlay.remove(),"btn btn-secondary");submit.type="submit";form.append(submit,later);panel.append(form);overlay.append(panel);document.body.append(overlay);form.onsubmit=async event=>{event.preventDefault();const selectedIndex=Number(new FormData(form).get("dailyChoice"));submit.disabled=true;try{await runTransaction(db,async transaction=>{const oldResponse=await transaction.get(responseRef);if(oldResponse.exists())throw new Error("CHALLENGE_ALREADY_DONE");transaction.set(responseRef,{uid:user.uid,challengeId:item.id,selectedIndex,status:"pending",submittedAt:serverTimestamp()});});form.replaceChildren(el("p","platform-feedback","تم تسجيل إجابتك بنجاح، وهي الآن قيد مراجعة الإدارة. ستظهر النتيجة والنقاط بعد اعتمادها."),btn("إغلاق",()=>overlay.remove(),"btn btn-secondary"));}catch(error){console.error(error);submit.disabled=false;msg(error.message==="CHALLENGE_ALREADY_DONE"?"لقد أجبت عن تحدي اليوم بالفعل.":"تعذر حفظ الإجابة. حاول مرة أخرى.");}};}
 async function dashboard(){
  heading("مساحتك التعليمية","كل أدوات المذاكرة والملفات والاختبارات في مكان واحد.");
- const [files,subjects,exams,profile,gradeSnap]=await Promise.all([
+ const [files,exams,profile]=await Promise.all([
   rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),
-  rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId))),
   rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),
-  getDoc(doc(db,"publicProfiles",user.uid)),
-  getDoc(doc(db,"grades",gradeId))
+  getDoc(doc(db,"publicProfiles",user.uid))
  ]);
- const gradeData=gradeSnap.exists()?gradeSnap.data():{};
- const isSecondGrade=Number(gradeData.order)===2||/الثاني|تاني|second/i.test(gradeData.name||"");
- const surgerySubjectIds=new Set(subjects.filter(x=>/general\\s*surgery|الجراحة العامة/i.test(x.title||"")).map(x=>x.id));
- const surgeryFiles=files.filter(x=>surgerySubjectIds.has(x.subjectId)||/general\\s*surgery|الجراحة العامة|general-surgery/i.test(((x.subjectTitle||"")+ " "+(x.title||"")+" "+(x.url||"")).toLowerCase()));
- const internalMedicineFiles=files.filter(x=>/internal\\s*medicine|طب\\s*الباطنة|internal-medicine/i.test(((x.subjectTitle||"")+ " "+(x.title||"")+" "+(x.url||"")).toLowerCase()));
- const programmaticFileCount=isSecondGrade?Math.max(0,6-surgeryFiles.length)+Math.max(0,7-internalMedicineFiles.length):0;
- const availableFileCount=files.length+programmaticFileCount;
+ const availableFileCount=files.length;
  const xp=Math.max(0,Number(profile.data()?.xp)||0);
  const hero=el("section","student-home-hero"),copy=el("div","student-home-copy");
  copy.append(el("p","student-home-kicker","BAWABET ALTAMREED • LEARNING SPACE"),el("h2","","أهلاً بعودتك، "+(user.displayName||"طالب بوابة التمريض")),el("p","","مكتبتك التعليمية هي مكانك الأساسي للمذاكرة والوصول إلى الملفات والملخصات."));
@@ -130,41 +122,6 @@ async function library(){
  const groups=new Map(visibleSubjects.map(subject=>[subject.id,{title:subject.title||"مادة تعليمية",items:[]}]));
  const allowedSubjectIds=new Set(visibleSubjects.map(subject=>subject.id));
  items.forEach(item=>{if(item.gradeId!==gradeId||!item.subjectId||!allowedSubjectIds.has(item.subjectId))return;groups.get(item.subjectId)?.items.push(item);});
- if(isSecondGrade){
- const generalSurgery=[...groups.values()].find(g=>/general\s*surgery|الجراحة العامة/i.test(g.title))||{title:"General Surgery",items:[]};
- if(![...groups.values()].includes(generalSurgery))groups.set("general-surgery",generalSurgery);
- const sourceFiles=[
-  {title:"General Surgery — Chapter One",file:"General Surgery - Chapter One (بوابة التمريض) (1).pdf",chapterTitle:"Chapter One"},
-  {title:"General Surgery — Chapters Two & Three",file:"General Surgery - Chapters Two & Three (بوابة التمريض) (1).pdf",chapterTitle:"Chapters Two & Three"},
-  {title:"General Surgery — Chapter Four",file:"General Surgery - Chapter Four (بوابة التمريض) (1).pdf",chapterTitle:"Chapter Four"},
-  {title:"General Surgery — Chapter Five",file:"General Surgery - Chapter Five (بوابة التمريض) (1).pdf",chapterTitle:"Chapter Five"},
-  {title:"General Surgery — Chapter Six",file:"General Surgery - Chapter Six (بوابة التمريض) (1).pdf",chapterTitle:"Chapter Six"},
-  {title:"General Surgery — Chapter Seven",file:"General Surgery - Chapter Seven (بوابة التمريض) (1).pdf",chapterTitle:"Chapter Seven"}
- ];
- sourceFiles.forEach((file,index)=>{
-  const url="/content/general-surgery/"+encodeURIComponent(file.file);
-  if(!generalSurgery.items.some(item=>item.url===url||item.title===file.title)){
-   generalSurgery.items.push({id:"general-surgery-source-"+(index+1),subjectTitle:generalSurgery.title,title:file.title,chapterTitle:file.chapterTitle,type:"PDF",url});
-  }
- });
- const internalMedicine=[...groups.values()].find(g=>/internal\s*medicine|طب\s*الباطنة/i.test(g.title))||{title:"Internal Medicine",items:[]};
- if(![...groups.values()].includes(internalMedicine))groups.set("internal-medicine",internalMedicine);
- const internalMedicineFiles=[
-  {title:"Internal Medicine — Chapter 1: Cardiovascular & Immune Response",file:"Internal Medicine - Chapter 1 (Cardiovascular & Immune Response) (1).pdf",chapterTitle:"Chapter 1 — Cardiovascular & Immune Response"},
-  {title:"Internal Medicine — Chapter 2: Chest Diseases",file:"Internal Medicine - Chapter 2_ Chest Diseases (1).pdf",chapterTitle:"Chapter 2 — Chest Diseases"},
-  {title:"Internal Medicine — Chapter 3: GIT Bleeding",file:"Internal Medicine - Chapter 3_ GIT Bleeding (1).pdf",chapterTitle:"Chapter 3 — GIT Bleeding"},
-  {title:"Internal Medicine — Chapter 4: Liver Diseases",file:"Internal Medicine - Chapter 4_ Liver Diseases (1).pdf",chapterTitle:"Chapter 4 — Liver Diseases"},
-  {title:"Internal Medicine — Chapter 5: Urinary System and Kidney Diseases",file:"Internal Medicine - Chapter 5_ Urinary System and Kidney Diseases (1).pdf",chapterTitle:"Chapter 5 — Urinary System and Kidney Diseases"},
-  {title:"Internal Medicine — Chapter 6: Blood Diseases",file:"Internal Medicine - Chapter 6_ Blood Diseases (1) (1).pdf",chapterTitle:"Chapter 6 — Blood Diseases"},
-  {title:"Internal Medicine — Chapter 7: Endocrine Glands",file:"Internal Medicine - Chapter 7_ Endocrine Glands (1).pdf",chapterTitle:"Chapter 7 — Endocrine Glands"}
- ];
- internalMedicineFiles.forEach((file,index)=>{
-  const url="/content/internal-medicine/"+encodeURIComponent(file.file);
-  if(!internalMedicine.items.some(item=>item.url===url||item.title===file.title)){
-   internalMedicine.items.push({id:"internal-medicine-source-"+(index+1),subjectTitle:internalMedicine.title,title:file.title,chapterTitle:file.chapterTitle,type:"PDF",url});
-  }
- });
- }
  const grid=el("section","platform-grid");root.append(grid);
  function openGroup(g){grid.replaceChildren();const crumb=el("nav","academic-breadcrumb");crumb.append(btn("كل مواد المكتبة",render,"btn btn-secondary"),el("strong","",g.title));grid.append(crumb);if(!g.items.length){grid.append(el("p","platform-empty","لا توجد ملفات مضافة لهذه المادة بعد. ستظهر هنا بعد رفعها من لوحة الإدارة."));return;}const chapters=new Map();g.items.forEach(x=>{const k=(x.chapterTitle||"ملفات عامة").trim();if(!chapters.has(k))chapters.set(k,[]);chapters.get(k).push(x);});chapters.forEach((files,title)=>{const section=el("section","library-chapter-section");section.append(el("h2","",title));const list=el("div","platform-grid");files.forEach(x=>{const c=el("article","platform-card library-resource-card");c.append(el("h3","",x.title||"ملف تعليمي"),el("small","",x.type||"ملف"));const link=el("a","btn btn-primary","فتح الملف");let url;try{url=new URL(x.url,location.href);if(!["https:","http:"].includes(url.protocol))throw Error("invalid");}catch(e){url=null;link.setAttribute("aria-disabled","true");link.classList.add("is-disabled");}if(url)link.href="pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(x.title||"عرض الملف");c.append(link);list.append(c);});section.append(list);grid.append(section);});if(/general\s*surgery|الجراحة العامة|internal\s*medicine|طب\s*الباطنة/i.test(g.title)){const notice=el("aside","library-coming-soon");notice.append(el("span","library-coming-soon-icon","✨"),el("strong","","سيتم فتح وتحرير باقي الشباتر قريبًا جدًا."));grid.append(notice);}}
  function render(){grid.replaceChildren();if(!groups.size){grid.append(el("p","platform-empty","لا توجد مواد مضافة للمكتبة في هذا الصف."));return;}[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"ar")).forEach(g=>{const c=card(g.title,"ملفات وملخصات المادة","#",g.items.length?g.items.length+" ملف":"جاهزة لاستقبال الملفات");c.classList.add("library-subject-card");c.dataset.icon=/internal\s*medicine|طب\s*الباطنة/i.test(g.title)?"🩺":/general\s*surgery|الجراحة العامة/i.test(g.title)?"⚕️":"📚";c.addEventListener("click",e=>{e.preventDefault();openGroup(g);});grid.append(c);});}
