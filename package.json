@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test:rules": "firebase emulators:exec --only firestore --project demo-bawabet \"node scripts/test-firestore-rules.mjs\"",
-    "test:live-server": "node scripts/test-live-server-kit.mjs"
+    "test:live-server": "node scripts/test-live-server-kit.mjs",
+    "sync:library": "node scripts/sync-programmatic-library.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
