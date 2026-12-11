@@ -488,3 +488,9 @@ body.student-menu-open{overflow:hidden}
  .platform-root[data-page="leaderboard"] .ba-leader-stat strong{font-size:21px!important}
  .platform-root[data-page="leaderboard"] .ba-ranking-panel{padding:15px!important}
 }
+
+
+.library-coming-soon{display:flex;align-items:center;justify-content:center;gap:12px;margin:22px 0 8px;padding:17px 20px;border:1px solid #cfe8e8;border-radius:18px;background:linear-gradient(135deg,#f0fbfa,#f5f8ff);color:#20556b;text-align:center;font-size:15px;line-height:1.8;box-shadow:0 8px 22px rgba(34,93,112,.07)}
+.library-coming-soon-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:13px;background:#dff4ef;font-size:22px}
+.library-coming-soon strong{font-weight:900}
+@media(max-width:520px){.library-coming-soon{align-items:flex-start;justify-content:flex-start;text-align:right;font-size:14px;padding:14px}.library-coming-soon-icon{flex-basis:36px;width:36px;height:36px}}
