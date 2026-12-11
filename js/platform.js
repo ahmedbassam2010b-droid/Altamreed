@@ -37,11 +37,20 @@ async function dailyChallengeData(){const items=await rows("dailyChallenges",que
 async function showDailyChallengePopup(){const item=await dailyChallengeData();if(!item)return;const responseRef=doc(db,"challengeResponses",item.id+"_"+user.uid),old=await getDoc(responseRef);if(old.exists())return;const overlay=el("div","daily-challenge-overlay"),panel=el("section","daily-challenge-modal");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.append(el("p","daily-challenge-kicker","تحدي بوابة التمريض اليومي"),el("h2","",item.title||"تحدي اليوم"),el("p","daily-challenge-question",item.question||""),el("p","daily-challenge-reward","المكافأة بعد اعتماد الإدارة: "+Math.max(0,Math.min(40,(item.rewardXp==null?10:Number(item.rewardXp))))+" XP"));const form=el("form","daily-challenge-form");(item.choices||[]).forEach((choice,index)=>{const label=el("label","exam-option"),radio=el("input");radio.type="radio";radio.name="dailyChoice";radio.value=String(index);radio.required=true;label.append(radio,el("span","",choice));form.append(label);});const submit=el("button","btn btn-primary","إرسال الإجابة"),later=btn("لاحقًا",()=>overlay.remove(),"btn btn-secondary");submit.type="submit";form.append(submit,later);panel.append(form);overlay.append(panel);document.body.append(overlay);form.onsubmit=async event=>{event.preventDefault();const selectedIndex=Number(new FormData(form).get("dailyChoice"));submit.disabled=true;try{await runTransaction(db,async transaction=>{const oldResponse=await transaction.get(responseRef);if(oldResponse.exists())throw new Error("CHALLENGE_ALREADY_DONE");transaction.set(responseRef,{uid:user.uid,challengeId:item.id,selectedIndex,status:"pending",submittedAt:serverTimestamp()});});form.replaceChildren(el("p","platform-feedback","تم تسجيل إجابتك بنجاح، وهي الآن قيد مراجعة الإدارة. ستظهر النتيجة والنقاط بعد اعتمادها."),btn("إغلاق",()=>overlay.remove(),"btn btn-secondary"));}catch(error){console.error(error);submit.disabled=false;msg(error.message==="CHALLENGE_ALREADY_DONE"?"لقد أجبت عن تحدي اليوم بالفعل.":"تعذر حفظ الإجابة. حاول مرة أخرى.");}};}
 async function dashboard(){
  heading("مساحتك التعليمية","كل أدوات المذاكرة والملفات والاختبارات في مكان واحد.");
- const [files,subjects,exams,profile]=await Promise.all([rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId))),rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),getDoc(doc(db,"publicProfiles",user.uid))]);
-  const surgerySubjectIds=new Set(subjects.filter(x=>/general\s*surgery|الجراحة العامة/i.test(x.title||"")).map(x=>x.id));
-  const surgeryFiles=files.filter(x=>surgerySubjectIds.has(x.subjectId)||/general\s*surgery|الجراحة العامة|general-surgery/i.test(((x.subjectTitle||"")+" "+(x.title||"")+" "+(x.url||"")).toLowerCase()));
-  const internalMedicineFiles=files.filter(x=>/internal\s*medicine|طب\s*الباطنة|internal-medicine/i.test(((x.subjectTitle||"")+" "+(x.title||"")+" "+(x.url||"")).toLowerCase()));
-  const availableFileCount=files.length+Math.max(0,6-surgeryFiles.length)+Math.max(0,7-internalMedicineFiles.length);
+ const [files,subjects,exams,profile,gradeSnap]=await Promise.all([
+  rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),
+  rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId))),
+  rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),
+  getDoc(doc(db,"publicProfiles",user.uid)),
+  getDoc(doc(db,"grades",gradeId))
+ ]);
+ const gradeData=gradeSnap.exists()?gradeSnap.data():{};
+ const isSecondGrade=Number(gradeData.order)===2||/الثاني|تاني|second/i.test(gradeData.name||"");
+ const surgerySubjectIds=new Set(subjects.filter(x=>/general\\s*surgery|الجراحة العامة/i.test(x.title||"")).map(x=>x.id));
+ const surgeryFiles=files.filter(x=>surgerySubjectIds.has(x.subjectId)||/general\\s*surgery|الجراحة العامة|general-surgery/i.test(((x.subjectTitle||"")+ " "+(x.title||"")+" "+(x.url||"")).toLowerCase()));
+ const internalMedicineFiles=files.filter(x=>/internal\\s*medicine|طب\\s*الباطنة|internal-medicine/i.test(((x.subjectTitle||"")+ " "+(x.title||"")+" "+(x.url||"")).toLowerCase()));
+ const programmaticFileCount=isSecondGrade?Math.max(0,6-surgeryFiles.length)+Math.max(0,7-internalMedicineFiles.length):0;
+ const availableFileCount=files.length+programmaticFileCount;
  const xp=Math.max(0,Number(profile.data()?.xp)||0);
  const hero=el("section","student-home-hero"),copy=el("div","student-home-copy");
  copy.append(el("p","student-home-kicker","BAWABET ALTAMREED • LEARNING SPACE"),el("h2","","أهلاً بعودتك، "+(user.displayName||"طالب بوابة التمريض")),el("p","","مكتبتك التعليمية هي مكانك الأساسي للمذاكرة والوصول إلى الملفات والملخصات."));
