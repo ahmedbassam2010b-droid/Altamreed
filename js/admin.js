@@ -138,6 +138,46 @@ $("#adminLogout").onclick=async()=>{await signOut(auth);location.replace("admin-
 $("#gamificationTaskForm").onsubmit=async e=>{e.preventDefault();const gradeId=val("gamificationTaskGrade"),rewardXp=Number(val("gamificationTaskXp"));if(!gradesCache.some(g=>g.id===gradeId&&g.active!==false)||!Number.isInteger(rewardXp)||rewardXp<1||rewardXp>100)return report("اختر صفًا نشطًا وحدد مكافأة من 1 إلى 100 XP.","error");try{await addDoc(collection(db,"gamificationTasks"),{title:val("gamificationTaskTitle"),description:val("gamificationTaskDescription"),gradeId,rewardXp,published:checked("gamificationTaskPublished"),createdAt:serverTimestamp()});e.target.reset();report("تم حفظ المهمة التعليمية.","success");await refresh();}catch(x){failed(x);}};
 $("#manualXpForm").onsubmit=async e=>{e.preventDefault();const uid=val("manualXpUid"),amount=Number(val("manualXpAmount")),reason=val("manualXpReason");if(!uid||!Number.isInteger(amount)||amount<1||amount>500||reason.length<5)return report("أدخل UID صحيحًا ومكافأة من 1 إلى 500 وسببًا واضحًا.","error");try{const profileRef=doc(db,"publicProfiles",uid),txId=doc(collection(db,"xpTransactions")).id,txRef=doc(db,"xpTransactions",txId);await runTransaction(db,async transaction=>{const profileSnap=await transaction.get(profileRef);if(!profileSnap.exists())throw new Error("PUBLIC_PROFILE_MISSING");const profile=profileSnap.data(),week=currentWeekKey(),weekly=(profile.xpWeekKey===week?Number(profile.weeklyXp)||0:0)+amount;transaction.update(profileRef,{xp:(Number(profile.xp)||0)+amount,weeklyXp:weekly,xpWeekKey:week,updatedAt:serverTimestamp()});transaction.set(txRef,{uid,amount,sourceType:"manual",sourceId:txId,reason,createdAt:serverTimestamp()});});e.target.reset();report("تم تسجيل المكافأة وإضافة "+amount+" XP مع حفظ سجلها.","success");}catch(x){failed(x);}};
 $("#gradeForm").onsubmit=async e=>{e.preventDefault();const name=val("gradeName");if(name.length<3)return report("اكتب اسم الصف بشكل صحيح.","error");try{await addDoc(collection(db,"grades"),{name,active:true,order:Number(val("gradeOrder"))||1,createdAt:serverTimestamp()});e.target.reset();report("تمت إضافة الصف الدراسي.","success");await refresh();}catch(x){failed(x);}};
+const examImportStatus=$("#examImportStatus");
+function updateExamImportStatus(message,state="info"){if(examImportStatus){examImportStatus.textContent=message;examImportStatus.dataset.state=state;}}
+$("#importExamQuestions")?.addEventListener("click",async()=>{
+ const file=$("#examQuestionsFile")?.files?.[0];
+ if(!file)return updateExamImportStatus("اختر ملف JSON أولًا.","error");
+ if(file.size>1024*1024)return updateExamImportStatus("حجم ملف الأسئلة أكبر من 1 ميجابايت.","error");
+ try{
+  const parsed=JSON.parse(await file.text());
+  const batch=Array.isArray(parsed)?parsed:parsed?.questions;
+  if(!Array.isArray(batch)||batch.length<1||batch.length>10)throw new Error("يجب أن يحتوي الملف على من سؤال واحد إلى 10 أسئلة.");
+  const normalized=batch.map((q,i)=>{
+   const text=String(q?.text??"").trim();
+   const choices=Array.isArray(q?.choices)?q.choices.map(x=>String(x??"").trim()):[];
+   const correctIndex=Number(q?.correctIndex),points=Number(q?.points);
+   if(!text||text.length>1000)throw new Error("نص السؤال رقم "+(i+1)+" فارغ أو أطول من 1000 حرف.");
+   if(choices.length<2||choices.length>4||choices.some(x=>!x||x.length>500))throw new Error("السؤال رقم "+(i+1)+" يجب أن يحتوي على اختيارين إلى أربعة اختيارات مكتملة.");
+   if(!Number.isInteger(correctIndex)||correctIndex<0||correctIndex>=choices.length)throw new Error("رقم الإجابة الصحيحة في السؤال "+(i+1)+" غير صالح. correctIndex يبدأ من صفر.");
+   if(!Number.isInteger(points)||points<1||points>100)throw new Error("درجة السؤال رقم "+(i+1)+" يجب أن تكون رقمًا صحيحًا من 1 إلى 100.");
+   return {text,choices,correctIndex,points};
+  });
+  normalized.forEach(q=>{
+   addQuestion();
+   const editor=$("#questionsContainer").lastElementChild;
+   const textInput=editor.querySelector(".q-text");textInput.value=q.text;
+   const addChoiceButton=editor.querySelector(".q-add-choice");
+   while(editor.querySelectorAll(".q-choice").length<q.choices.length)addChoiceButton.click();
+   [...editor.querySelectorAll(".q-choice")].forEach((input,i)=>input.value=q.choices[i]);
+   editor.querySelector(".q-correct").value=String(q.correctIndex);
+   editor.querySelector(".q-points").value=String(q.points);
+  });
+  const total=$("#questionsContainer").querySelectorAll(".question-editor").length;
+  updateExamImportStatus("تم استيراد "+normalized.length+" أسئلة بنجاح. إجمالي الأسئلة في الاختبار الآن: "+total+". يمكنك رفع الدفعة التالية أو مراجعة الأسئلة قبل الحفظ.","success");
+  $("#examQuestionsFile").value="";
+ }catch(error){updateExamImportStatus("لم يتم استيراد الملف: "+(error.message||"صيغة الملف غير صحيحة."),"error");}
+});
+$("#clearExamQuestions")?.addEventListener("click",()=>{
+ if(!confirm("سيتم مسح جميع أسئلة الاختبار الموجودة في المحرر. هل تريد المتابعة؟"))return;
+ $("#questionsContainer")?.replaceChildren();
+ updateExamImportStatus("تم مسح جميع الأسئلة من المحرر.");
+});
 $("#examForm").onsubmit=async e=>{
  e.preventDefault();
  const questions=[...document.querySelectorAll(".question-editor")].map(w=>({text:w.querySelector(".q-text").value.trim(),choices:[...w.querySelectorAll(".q-choice")].map(i=>i.value.trim()),points:Number(w.querySelector(".q-points").value),correctIndex:Number(w.querySelector(".q-correct").value)}));
