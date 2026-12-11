@@ -1,0 +1,17 @@
+{
+  "siteBaseUrl": "https://bawabet-altamreed.com",
+  "sources": [
+    {
+      "directory": "content/general-surgery",
+      "gradeOrder": 2,
+      "subjectPattern": "general\\s*surgery|الجراحة العامة",
+      "subjectTitle": "General Surgery"
+    },
+    {
+      "directory": "content/internal-medicine",
+      "gradeOrder": 2,
+      "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
+      "subjectTitle": "Internal Medicine"
+    }
+  ]
+}
