@@ -15,28 +15,21 @@ function field(t,type="text",v=""){const l=el("label","platform-field",t),i=el(t
 function heading(t,d){const h=el("section","platform-heading");h.append(el("p","eyebrow","BAWABET ALTAMREED"),el("h1","",t),el("p","muted",d));root.append(h);}
 function empty(t){root.append(el("div","platform-empty",t));}
 async function rows(name,q){const s=await getDocs(q||collection(db,name));return s.docs.map(d=>({id:d.id,...d.data()}));}
-let programmaticTreePromise=null;
+let programmaticIndexPromise=null;
 async function getProgrammaticFiles(gradeOrder,subjects=[]){
- if(!programmaticTreePromise)programmaticTreePromise=(async()=>{
-  const manifestResponse=await fetch("https://bawabet-altamreed.com/content/programmatic-library.json",{cache:"no-store"});
-  if(!manifestResponse.ok)throw new Error("تعذر تحميل إعدادات ملفات المكتبة من الموقع.");
-  const manifest=await manifestResponse.json();
-  const treeResponse=await fetch("https://api.github.com/repos/ahmedbassam2010b-droid/Altamreed/git/trees/main?recursive=1",{cache:"no-store"});
-  if(!treeResponse.ok)throw new Error("تعذر قراءة ملفات المكتبة من GitHub.");
-  const tree=await treeResponse.json();
-  if(tree.truncated)throw new Error("قائمة ملفات GitHub غير مكتملة.");
-  return {manifest,paths:(tree.tree||[]).filter(item=>item.type==="blob"&&/\.pdf$/i.test(item.path)).map(item=>item.path)};
- })().catch(error=>{programmaticTreePromise=null;throw error;});
- const {manifest,paths}=await programmaticTreePromise,files=[];
- for(const source of manifest.sources||[]){
-  if(Number(source.gradeOrder)!==Number(gradeOrder))continue;
-  const pattern=new RegExp(source.subjectPattern,"i");
-  const subject=subjects.find(item=>pattern.test(item.title||"")&&item.published!==false);
-  const subjectId=subject?.id||("github:"+source.directory);
-  for(const filePath of paths.filter(path=>path.startsWith(source.directory.replace(/\/$/,"")+"/"))){
-   const fileName=filePath.split("/").pop(),title=fileName.replace(/\.pdf$/i,"").replace(/_/g," ").trim();
-   files.push({id:"github:"+filePath,gradeId,subjectId,subjectTitle:subject?.title||source.subjectTitle,title,chapterTitle:title,type:"PDF",url:"https://bawabet-altamreed.com/"+filePath.split("/").map(encodeURIComponent).join("/"),sourceType:"github",sourcePath:filePath,published:true});
-  }
+ if(!programmaticIndexPromise)programmaticIndexPromise=fetch("/content/programmatic-library-index.json",{cache:"no-store"}).then(response=>{
+  if(!response.ok)throw new Error("تعذر تحميل فهرس ملفات المكتبة البرمجية.");
+  return response.json();
+ }).catch(error=>{programmaticIndexPromise=null;throw error;});
+ const index=await programmaticIndexPromise,files=[];
+ for(const entry of index.files||[]){
+  if(Number(entry.gradeOrder)!==Number(gradeOrder))continue;
+  const pattern=new RegExp(entry.subjectPattern||".*","i");
+  const subject=subjects.find(item=>pattern.test(item.title||item.name||item.subjectName||"")&&item.published!==false);
+  const subjectId=subject?.id||("github:"+entry.directory);
+  const filePath=entry.path;
+  const fileName=filePath.split("/").pop(),title=fileName.replace(/\.pdf$/i,"").replace(/_/g," ").trim();
+  files.push({id:"github:"+filePath,gradeId,subjectId,subjectTitle:subject?.title||subject?.name||entry.subjectTitle,title,chapterTitle:title,type:"PDF",url:"https://bawabet-altamreed.com/"+filePath.split("/").map(encodeURIComponent).join("/"),sourceType:"github",sourcePath:filePath,published:true});
  }
  return files;
 }
