@@ -17,7 +17,7 @@ function empty(t){root.append(el("div","platform-empty",t));}
 async function rows(name,q){const s=await getDocs(q||collection(db,name));return s.docs.map(d=>({id:d.id,...d.data()}));}
 let programmaticIndexPromise=null;
 async function getProgrammaticFiles(gradeOrder,subjects=[]){
- if(!programmaticIndexPromise)programmaticIndexPromise=fetch("/content/programmatic-library-index.json",{cache:"no-store"}).then(response=>{
+ if(!programmaticIndexPromise)programmaticIndexPromise=fetch("https://raw.githubusercontent.com/ahmedbassam2010b-droid/Altamreed/main/content/programmatic-library-index.json",{cache:"no-store"}).then(response=>{
   if(!response.ok)throw new Error("تعذر تحميل فهرس ملفات المكتبة البرمجية.");
   return response.json();
  }).catch(error=>{programmaticIndexPromise=null;throw error;});
