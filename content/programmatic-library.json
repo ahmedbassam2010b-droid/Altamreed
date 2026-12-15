@@ -12,6 +12,12 @@
       "gradeOrder": 2,
       "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
       "subjectTitle": "Internal Medicine"
+    },
+    {
+      "directory": "content/Fundamental of nursing theoretical",
+      "gradeOrder": 1,
+      "subjectPattern": "fundamental\\\\s+of\\\\s+nursing\\\\s+theoretical",
+      "subjectTitle": "Fundamental of Nursing Theoretical"
     }
   ]
 }
