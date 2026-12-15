@@ -15,6 +15,31 @@ function field(t,type="text",v=""){const l=el("label","platform-field",t),i=el(t
 function heading(t,d){const h=el("section","platform-heading");h.append(el("p","eyebrow","BAWABET ALTAMREED"),el("h1","",t),el("p","muted",d));root.append(h);}
 function empty(t){root.append(el("div","platform-empty",t));}
 async function rows(name,q){const s=await getDocs(q||collection(db,name));return s.docs.map(d=>({id:d.id,...d.data()}));}
+let programmaticTreePromise=null;
+async function getProgrammaticFiles(gradeOrder,subjects=[]){
+ if(!programmaticTreePromise)programmaticTreePromise=(async()=>{
+  const manifestResponse=await fetch("https://bawabet-altamreed.com/content/programmatic-library.json",{cache:"no-store"});
+  if(!manifestResponse.ok)throw new Error("تعذر تحميل إعدادات ملفات المكتبة من الموقع.");
+  const manifest=await manifestResponse.json();
+  const treeResponse=await fetch("https://api.github.com/repos/ahmedbassam2010b-droid/Altamreed/git/trees/main?recursive=1",{cache:"no-store"});
+  if(!treeResponse.ok)throw new Error("تعذر قراءة ملفات المكتبة من GitHub.");
+  const tree=await treeResponse.json();
+  if(tree.truncated)throw new Error("قائمة ملفات GitHub غير مكتملة.");
+  return {manifest,paths:(tree.tree||[]).filter(item=>item.type==="blob"&&/\\.pdf$/i.test(item.path)).map(item=>item.path)};
+ })();
+ const {manifest,paths}=await programmaticTreePromise,files=[];
+ for(const source of manifest.sources||[]){
+  if(Number(source.gradeOrder)!==Number(gradeOrder))continue;
+  const pattern=new RegExp(source.subjectPattern,"i");
+  const subject=subjects.find(item=>pattern.test(item.title||"")&&item.published!==false);
+  const subjectId=subject?.id||("github:"+source.directory);
+  for(const filePath of paths.filter(path=>path.startsWith(source.directory.replace(/\\/$/,"")+"/"))){
+   const fileName=filePath.split("/").pop(),title=fileName.replace(/\\.pdf$/i,"").replace(/_/g," ").trim();
+   files.push({id:"github:"+filePath,gradeId,subjectId,subjectTitle:subject?.title||source.subjectTitle,title,chapterTitle:title,type:"PDF",url:"https://bawabet-altamreed.com/"+filePath.split("/").map(encodeURIComponent).join("/"),sourceType:"github",sourcePath:filePath,published:true});
+  }
+ }
+ return files;
+}
 async function own(name){return rows(name,query(collection(db,name),where("uid","==",user.uid)));}
 function shell(){
  const h=el("header","platform-header"),brand=el("a","platform-brand");brand.href="dashboard";
@@ -37,12 +62,17 @@ async function dailyChallengeData(){const items=await rows("dailyChallenges",que
 async function showDailyChallengePopup(){const item=await dailyChallengeData();if(!item)return;const responseRef=doc(db,"challengeResponses",item.id+"_"+user.uid),old=await getDoc(responseRef);if(old.exists())return;const overlay=el("div","daily-challenge-overlay"),panel=el("section","daily-challenge-modal");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.append(el("p","daily-challenge-kicker","تحدي بوابة التمريض اليومي"),el("h2","",item.title||"تحدي اليوم"),el("p","daily-challenge-question",item.question||""),el("p","daily-challenge-reward","المكافأة بعد اعتماد الإدارة: "+Math.max(0,Math.min(40,(item.rewardXp==null?10:Number(item.rewardXp))))+" XP"));const form=el("form","daily-challenge-form");(item.choices||[]).forEach((choice,index)=>{const label=el("label","exam-option"),radio=el("input");radio.type="radio";radio.name="dailyChoice";radio.value=String(index);radio.required=true;label.append(radio,el("span","",choice));form.append(label);});const submit=el("button","btn btn-primary","إرسال الإجابة"),later=btn("لاحقًا",()=>overlay.remove(),"btn btn-secondary");submit.type="submit";form.append(submit,later);panel.append(form);overlay.append(panel);document.body.append(overlay);form.onsubmit=async event=>{event.preventDefault();const selectedIndex=Number(new FormData(form).get("dailyChoice"));submit.disabled=true;try{await runTransaction(db,async transaction=>{const oldResponse=await transaction.get(responseRef);if(oldResponse.exists())throw new Error("CHALLENGE_ALREADY_DONE");transaction.set(responseRef,{uid:user.uid,challengeId:item.id,selectedIndex,status:"pending",submittedAt:serverTimestamp()});});form.replaceChildren(el("p","platform-feedback","تم تسجيل إجابتك بنجاح، وهي الآن قيد مراجعة الإدارة. ستظهر النتيجة والنقاط بعد اعتمادها."),btn("إغلاق",()=>overlay.remove(),"btn btn-secondary"));}catch(error){console.error(error);submit.disabled=false;msg(error.message==="CHALLENGE_ALREADY_DONE"?"لقد أجبت عن تحدي اليوم بالفعل.":"تعذر حفظ الإجابة. حاول مرة أخرى.");}};}
 async function dashboard(){
  heading("مساحتك التعليمية","كل أدوات المذاكرة والملفات والاختبارات في مكان واحد.");
- const [files,exams,profile]=await Promise.all([
+ const [files,exams,profile,gradeSnap,subjects]=await Promise.all([
   rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),
   rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),
-  getDoc(doc(db,"publicProfiles",user.uid))
+  getDoc(doc(db,"publicProfiles",user.uid)),
+  getDoc(doc(db,"grades",gradeId)),
+  rows("subjects",query(collection(db,"subjects"),where("gradeId","==",gradeId)))
  ]);
- const availableFileCount=files.length;
+ const gradeOrder=Number(gradeSnap.data()?.order)||0;
+ const programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);
+ const knownPaths=new Set(files.map(item=>item.sourcePath).filter(Boolean));
+ const availableFileCount=files.length+programmaticFiles.filter(item=>!knownPaths.has(item.sourcePath)).length;
  const xp=Math.max(0,Number(profile.data()?.xp)||0);
  const hero=el("section","student-home-hero"),copy=el("div","student-home-copy");
  copy.append(el("p","student-home-kicker","BAWABET ALTAMREED • LEARNING SPACE"),el("h2","","أهلاً بعودتك، "+(user.displayName||"طالب بوابة التمريض")),el("p","","مكتبتك التعليمية هي مكانك الأساسي للمذاكرة والوصول إلى الملفات والملخصات."));
@@ -116,15 +146,19 @@ async function library(){
  const gradeData=gradeSnap.exists()?gradeSnap.data():{};
  const gradeOrder=Number(gradeData.order)||0;
  const isFirstGrade=gradeOrder===1||/الأول|اول|first/i.test(gradeData.name||"");
- const isSecondGrade=gradeOrder===2||/الثاني|تاني|second/i.test(gradeData.name||"");
  const firstGradeSubjects=/^(anatomy|fundamental\\s+of\\s+nursing\\s+(practice|theoretical)|physiology)$/i;
- const visibleSubjects=subjects.filter(subject=>subject.published!==false&&(!isFirstGrade||firstGradeSubjects.test((subject.title||"").trim())));
+ const programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);
+ const mergedSubjects=subjects.filter(subject=>subject.published!==false&&(!isFirstGrade||firstGradeSubjects.test((subject.title||"").trim())));
+ const subjectById=new Map(mergedSubjects.map(subject=>[subject.id,subject]));
+ const allItems=[...items,...programmaticFiles.filter(file=>!items.some(item=>item.sourcePath===file.sourcePath))];
+ for(const file of programmaticFiles){if(!subjectById.has(file.subjectId)){const virtual={id:file.subjectId,title:file.subjectTitle,published:true};subjectById.set(file.subjectId,virtual);}}
+ const visibleSubjects=[...subjectById.values()].filter(subject=>!isFirstGrade||firstGradeSubjects.test((subject.title||"").trim()));
  const groups=new Map(visibleSubjects.map(subject=>[subject.id,{title:subject.title||"مادة تعليمية",items:[]}]));
  const allowedSubjectIds=new Set(visibleSubjects.map(subject=>subject.id));
- items.forEach(item=>{if(item.gradeId!==gradeId||!item.subjectId||!allowedSubjectIds.has(item.subjectId))return;groups.get(item.subjectId)?.items.push(item);});
+ allItems.forEach(item=>{if(item.gradeId!==gradeId||!item.subjectId||!allowedSubjectIds.has(item.subjectId))return;groups.get(item.subjectId)?.items.push(item);});
  const grid=el("section","platform-grid");root.append(grid);
- function openGroup(g){grid.replaceChildren();const crumb=el("nav","academic-breadcrumb");crumb.append(btn("كل مواد المكتبة",render,"btn btn-secondary"),el("strong","",g.title));grid.append(crumb);if(!g.items.length){grid.append(el("p","platform-empty","لا توجد ملفات مضافة لهذه المادة بعد. ستظهر هنا بعد رفعها من لوحة الإدارة."));return;}const chapters=new Map();g.items.forEach(x=>{const k=(x.chapterTitle||"ملفات عامة").trim();if(!chapters.has(k))chapters.set(k,[]);chapters.get(k).push(x);});chapters.forEach((files,title)=>{const section=el("section","library-chapter-section");section.append(el("h2","",title));const list=el("div","platform-grid");files.forEach(x=>{const c=el("article","platform-card library-resource-card");c.append(el("h3","",x.title||"ملف تعليمي"),el("small","",x.type||"ملف"));const link=el("a","btn btn-primary","فتح الملف");let url;try{url=new URL(x.url,location.href);if(!["https:","http:"].includes(url.protocol))throw Error("invalid");}catch(e){url=null;link.setAttribute("aria-disabled","true");link.classList.add("is-disabled");}if(url)link.href="pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(x.title||"عرض الملف");c.append(link);list.append(c);});section.append(list);grid.append(section);});if(/general\s*surgery|الجراحة العامة|internal\s*medicine|طب\s*الباطنة/i.test(g.title)){const notice=el("aside","library-coming-soon");notice.append(el("span","library-coming-soon-icon","✨"),el("strong","","سيتم فتح وتحرير باقي الشباتر قريبًا جدًا."));grid.append(notice);}}
- function render(){grid.replaceChildren();if(!groups.size){grid.append(el("p","platform-empty","لا توجد مواد مضافة للمكتبة في هذا الصف."));return;}[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"ar")).forEach(g=>{const c=card(g.title,"ملفات وملخصات المادة","#",g.items.length?g.items.length+" ملف":"جاهزة لاستقبال الملفات");c.classList.add("library-subject-card");c.dataset.icon=/internal\s*medicine|طب\s*الباطنة/i.test(g.title)?"🩺":/general\s*surgery|الجراحة العامة/i.test(g.title)?"⚕️":"📚";c.addEventListener("click",e=>{e.preventDefault();openGroup(g);});grid.append(c);});}
+ function openGroup(g){grid.replaceChildren();const crumb=el("nav","academic-breadcrumb");crumb.append(btn("كل مواد المكتبة",render,"btn btn-secondary"),el("strong","",g.title));grid.append(crumb);if(!g.items.length){grid.append(el("p","platform-empty","لا توجد ملفات مضافة لهذه المادة بعد."));return;}const chapters=new Map();g.items.forEach(x=>{const k=(x.chapterTitle||"ملفات عامة").trim();if(!chapters.has(k))chapters.set(k,[]);chapters.get(k).push(x);});chapters.forEach((files,title)=>{const section=el("section","library-chapter-section");section.append(el("h2","",title));const list=el("div","platform-grid");files.forEach(x=>{const c=el("article","platform-card library-resource-card");c.append(el("h3","",x.title||"ملف تعليمي"),el("small","",x.type||"ملف"));const link=el("a","btn btn-primary","فتح الملف");let url;try{url=new URL(x.url,location.href);if(!["https:","http:"].includes(url.protocol))throw Error("invalid");}catch(e){url=null;link.setAttribute("aria-disabled","true");link.classList.add("is-disabled");}if(url)link.href="pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(x.title||"عرض الملف");c.append(link);list.append(c);});section.append(list);grid.append(section);});if(/general\\s*surgery|الجراحة العامة|internal\\s*medicine|طب\\s*الباطنة/i.test(g.title)){const notice=el("aside","library-coming-soon");notice.append(el("span","library-coming-soon-icon","✨"),el("strong","","سيتم فتح وتحرير باقي الشباتر قريبًا جدًا."));grid.append(notice);}}
+ function render(){grid.replaceChildren();if(!groups.size){grid.append(el("p","platform-empty","لا توجد مواد مضافة للمكتبة في هذا الصف."));return;}[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"ar")).forEach(g=>{const c=card(g.title,"ملفات وملخصات المادة","#",g.items.length?g.items.length+" ملف":"جاهزة لاستقبال الملفات");c.classList.add("library-subject-card");c.dataset.icon=/internal\\s*medicine|طب\\s*الباطنة/i.test(g.title)?"🩺":/general\\s*surgery|الجراحة العامة/i.test(g.title)?"⚕️":/fundamental\\s*of\\s*nursing/i.test(g.title)?"📘":"📚";c.addEventListener("click",e=>{e.preventDefault();openGroup(g);});grid.append(c);});}
  render();
 }
 async function exams(){
