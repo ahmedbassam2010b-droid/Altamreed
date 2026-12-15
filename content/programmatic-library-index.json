@@ -1,139 +1,139 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-15T18:25:38.679Z",
+  "generatedAt": "2026-12-15T18:26:02.333Z",
   "files": [
     {
       "path": "content/Fundamental of nursing theoretical/Chapter 4_ Basic Human Needs.pdf",
       "directory": "content/Fundamental of nursing theoretical",
       "gradeOrder": 1,
-      "subjectPattern": "fundamental\\\\s+of\\\\s+nursing\\\\s+theoretical",
+      "subjectPattern": "fundamental\\s+of\\s+nursing\\s+theoretical",
       "subjectTitle": "Fundamental of Nursing Theoretical"
     },
     {
       "path": "content/Fundamental of nursing theoretical/Chapter 5_ Admission, Transfer, Referral, and Discharge.pdf",
       "directory": "content/Fundamental of nursing theoretical",
       "gradeOrder": 1,
-      "subjectPattern": "fundamental\\\\s+of\\\\s+nursing\\\\s+theoretical",
+      "subjectPattern": "fundamental\\s+of\\s+nursing\\s+theoretical",
       "subjectTitle": "Fundamental of Nursing Theoretical"
     },
     {
       "path": "content/Fundamental of nursing theoretical/Chapter_ First Aid.pdf",
       "directory": "content/Fundamental of nursing theoretical",
       "gradeOrder": 1,
-      "subjectPattern": "fundamental\\\\s+of\\\\s+nursing\\\\s+theoretical",
+      "subjectPattern": "fundamental\\s+of\\s+nursing\\s+theoretical",
       "subjectTitle": "Fundamental of Nursing Theoretical"
     },
     {
       "path": "content/Fundamental of nursing theoretical/Fundamentals of Nursing - Chapter 1_ Nursing Fundamentals & Patient Safety (1).pdf",
       "directory": "content/Fundamental of nursing theoretical",
       "gradeOrder": 1,
-      "subjectPattern": "fundamental\\\\s+of\\\\s+nursing\\\\s+theoretical",
+      "subjectPattern": "fundamental\\s+of\\s+nursing\\s+theoretical",
       "subjectTitle": "Fundamental of Nursing Theoretical"
     },
     {
       "path": "content/Fundamental of nursing theoretical/Fundamentals of Nursing - Chapter 2_ Communication in Nursing (1).pdf",
       "directory": "content/Fundamental of nursing theoretical",
       "gradeOrder": 1,
-      "subjectPattern": "fundamental\\\\s+of\\\\s+nursing\\\\s+theoretical",
+      "subjectPattern": "fundamental\\s+of\\s+nursing\\s+theoretical",
       "subjectTitle": "Fundamental of Nursing Theoretical"
     },
     {
       "path": "content/Fundamental of nursing theoretical/Fundamentals of Nursing - Chapter 3_ Critical Thinking & Nursing Process (1).pdf",
       "directory": "content/Fundamental of nursing theoretical",
       "gradeOrder": 1,
-      "subjectPattern": "fundamental\\\\s+of\\\\s+nursing\\\\s+theoretical",
+      "subjectPattern": "fundamental\\s+of\\s+nursing\\s+theoretical",
       "subjectTitle": "Fundamental of Nursing Theoretical"
     },
     {
       "path": "content/general-surgery/General Surgery - Chapter Five (بوابة التمريض) (1).pdf",
       "directory": "content/general-surgery",
       "gradeOrder": 2,
-      "subjectPattern": "general\\\\s*surgery|الجراحة العامة",
+      "subjectPattern": "general\\s*surgery|الجراحة العامة",
       "subjectTitle": "General Surgery"
     },
     {
       "path": "content/general-surgery/General Surgery - Chapter Four (بوابة التمريض) (1).pdf",
       "directory": "content/general-surgery",
       "gradeOrder": 2,
-      "subjectPattern": "general\\\\s*surgery|الجراحة العامة",
+      "subjectPattern": "general\\s*surgery|الجراحة العامة",
       "subjectTitle": "General Surgery"
     },
     {
       "path": "content/general-surgery/General Surgery - Chapter One (بوابة التمريض) (1).pdf",
       "directory": "content/general-surgery",
       "gradeOrder": 2,
-      "subjectPattern": "general\\\\s*surgery|الجراحة العامة",
+      "subjectPattern": "general\\s*surgery|الجراحة العامة",
       "subjectTitle": "General Surgery"
     },
     {
       "path": "content/general-surgery/General Surgery - Chapter Seven (بوابة التمريض) (1).pdf",
       "directory": "content/general-surgery",
       "gradeOrder": 2,
-      "subjectPattern": "general\\\\s*surgery|الجراحة العامة",
+      "subjectPattern": "general\\s*surgery|الجراحة العامة",
       "subjectTitle": "General Surgery"
     },
     {
       "path": "content/general-surgery/General Surgery - Chapter Six (بوابة التمريض) (1).pdf",
       "directory": "content/general-surgery",
       "gradeOrder": 2,
-      "subjectPattern": "general\\\\s*surgery|الجراحة العامة",
+      "subjectPattern": "general\\s*surgery|الجراحة العامة",
       "subjectTitle": "General Surgery"
     },
     {
       "path": "content/general-surgery/General Surgery - Chapters Two & Three (بوابة التمريض) (1).pdf",
       "directory": "content/general-surgery",
       "gradeOrder": 2,
-      "subjectPattern": "general\\\\s*surgery|الجراحة العامة",
+      "subjectPattern": "general\\s*surgery|الجراحة العامة",
       "subjectTitle": "General Surgery"
     },
     {
       "path": "content/internal-medicine/Internal Medicine - Chapter 1 (Cardiovascular & Immune Response) (1).pdf",
       "directory": "content/internal-medicine",
       "gradeOrder": 2,
-      "subjectPattern": "internal\\\\s*medicine|طب\\\\s*الباطنة",
+      "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
       "subjectTitle": "Internal Medicine"
     },
     {
       "path": "content/internal-medicine/Internal Medicine - Chapter 2_ Chest Diseases (1).pdf",
       "directory": "content/internal-medicine",
       "gradeOrder": 2,
-      "subjectPattern": "internal\\\\s*medicine|طب\\\\s*الباطنة",
+      "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
       "subjectTitle": "Internal Medicine"
     },
     {
       "path": "content/internal-medicine/Internal Medicine - Chapter 3_ GIT Bleeding (1).pdf",
       "directory": "content/internal-medicine",
       "gradeOrder": 2,
-      "subjectPattern": "internal\\\\s*medicine|طب\\\\s*الباطنة",
+      "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
       "subjectTitle": "Internal Medicine"
     },
     {
       "path": "content/internal-medicine/Internal Medicine - Chapter 4_ Liver Diseases (1).pdf",
       "directory": "content/internal-medicine",
       "gradeOrder": 2,
-      "subjectPattern": "internal\\\\s*medicine|طب\\\\s*الباطنة",
+      "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
       "subjectTitle": "Internal Medicine"
     },
     {
       "path": "content/internal-medicine/Internal Medicine - Chapter 5_ Urinary System and Kidney Diseases (1).pdf",
       "directory": "content/internal-medicine",
       "gradeOrder": 2,
-      "subjectPattern": "internal\\\\s*medicine|طب\\\\s*الباطنة",
+      "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
       "subjectTitle": "Internal Medicine"
     },
     {
       "path": "content/internal-medicine/Internal Medicine - Chapter 6_ Blood Diseases (1) (1).pdf",
       "directory": "content/internal-medicine",
       "gradeOrder": 2,
-      "subjectPattern": "internal\\\\s*medicine|طب\\\\s*الباطنة",
+      "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
       "subjectTitle": "Internal Medicine"
     },
     {
       "path": "content/internal-medicine/Internal Medicine - Chapter 7_ Endocrine Glands (1).pdf",
       "directory": "content/internal-medicine",
       "gradeOrder": 2,
-      "subjectPattern": "internal\\\\s*medicine|طب\\\\s*الباطنة",
+      "subjectPattern": "internal\\s*medicine|طب\\s*الباطنة",
       "subjectTitle": "Internal Medicine"
     }
   ]
-}
+}\n
