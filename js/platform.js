@@ -26,7 +26,7 @@ async function getProgrammaticFiles(gradeOrder,subjects=[]){
   const tree=await treeResponse.json();
   if(tree.truncated)throw new Error("قائمة ملفات GitHub غير مكتملة.");
   return {manifest,paths:(tree.tree||[]).filter(item=>item.type==="blob"&&/\.pdf$/i.test(item.path)).map(item=>item.path)};
- })();
+ })().catch(error=>{programmaticTreePromise=null;throw error;});
  const {manifest,paths}=await programmaticTreePromise,files=[];
  for(const source of manifest.sources||[]){
   if(Number(source.gradeOrder)!==Number(gradeOrder))continue;
@@ -70,7 +70,7 @@ async function dashboard(){
   rows("subjects",query(collection(db,"subjects"),where("gradeId","==",gradeId)))
  ]);
  const gradeOrder=Number(gradeSnap.data()?.order)||0;
- const programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);
+ let programmaticFiles=[];try{programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);}catch(error){console.warn("GitHub library index unavailable; counting Firestore files only.",error);}
  const knownPaths=new Set(files.map(item=>item.sourcePath).filter(Boolean));
  const availableFileCount=files.length+programmaticFiles.filter(item=>!knownPaths.has(item.sourcePath)).length;
  const xp=Math.max(0,Number(profile.data()?.xp)||0);
@@ -147,7 +147,7 @@ async function library(){
  const gradeOrder=Number(gradeData.order)||0;
  const isFirstGrade=gradeOrder===1||/الأول|اول|first/i.test(gradeData.name||"");
  const firstGradeSubjects=/^(anatomy|fundamental\s+of\s+nursing\s+(practice|theoretical)|physiology)$/i;
- const programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);
+ let programmaticFiles=[];try{programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);}catch(error){console.error("Could not load GitHub library files.",error);}
  const mergedSubjects=subjects.filter(subject=>subject.published!==false&&(!isFirstGrade||firstGradeSubjects.test((subject.title||"").trim())));
  const subjectById=new Map(mergedSubjects.map(subject=>[subject.id,subject]));
  const allItems=[...items,...programmaticFiles.filter(file=>!items.some(item=>item.sourcePath===file.sourcePath))];
