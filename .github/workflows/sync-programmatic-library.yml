@@ -69,7 +69,7 @@ jobs:
             version: 1,
             generatedAt: new Date().toISOString(),
             files
-          }, null, 2) + "\\n");
+          }, null, 2) + "\n");
           console.log(`Generated index for ${files.length} PDF files.`);
           NODE
       - name: Commit updated library index
