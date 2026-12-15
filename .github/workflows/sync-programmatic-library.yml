@@ -1,4 +1,4 @@
-name: Validate programmatic library files
+name: Build programmatic library index
 
 on:
   push:
@@ -10,36 +10,76 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  validate-library:
+  build-index:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Validate grade and subject mappings
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate mappings and build index
         run: |
           node --input-type=module <<'NODE'
-          import { readFile, readdir } from "node:fs/promises";
+          import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
           import path from "node:path";
+
           const manifest = JSON.parse(await readFile("content/programmatic-library.json", "utf8"));
-          async function pdfs(dir) {
-            const entries = await readdir(dir, { withFileTypes: true });
-            const files = [];
+          const files = [];
+          const seen = new Set();
+
+          async function collectPdfs(directory) {
+            const entries = await readdir(directory, { withFileTypes: true });
+            const found = [];
             for (const entry of entries) {
-              const full = path.join(dir, entry.name);
-              if (entry.isDirectory()) files.push(...await pdfs(full));
-              else if (/\\.pdf$/i.test(entry.name)) files.push(full);
+              const fullPath = path.posix.join(directory, entry.name);
+              if (entry.isDirectory()) found.push(...await collectPdfs(fullPath));
+              else if (entry.isFile() && /\.pdf$/i.test(entry.name)) found.push(fullPath);
             }
-            return files;
+            return found;
           }
+
           for (const source of manifest.sources || []) {
-            const files = await pdfs(source.directory);
-            if (!files.length) throw new Error(`No PDF files found in ${source.directory}`);
-            if (!Number.isInteger(Number(source.gradeOrder)) || !source.subjectPattern || !source.subjectTitle) {
-              throw new Error(`Invalid grade/subject mapping for ${source.directory}`);
+            if (!source.directory || !Number.isInteger(Number(source.gradeOrder)) || !source.subjectPattern || !source.subjectTitle) {
+              throw new Error(`Invalid grade/subject mapping: ${JSON.stringify(source)}`);
             }
-            console.log(`Validated ${files.length} PDFs: ${source.directory} -> grade ${source.gradeOrder} / ${source.subjectTitle}`);
+            new RegExp(source.subjectPattern, "i");
+            const paths = await collectPdfs(source.directory);
+            if (!paths.length) throw new Error(`No PDF files found in ${source.directory}`);
+            for (const filePath of paths) {
+              if (seen.has(filePath)) throw new Error(`PDF is mapped more than once: ${filePath}`);
+              seen.add(filePath);
+              files.push({
+                path: filePath,
+                directory: source.directory,
+                gradeOrder: Number(source.gradeOrder),
+                subjectPattern: source.subjectPattern,
+                subjectTitle: source.subjectTitle
+              });
+            }
+            console.log(`Validated ${paths.length} PDFs: ${source.directory} -> grade ${source.gradeOrder} / ${source.subjectTitle}`);
           }
+
+          files.sort((a, b) => a.path.localeCompare(b.path));
+          await mkdir("content", { recursive: true });
+          await writeFile("content/programmatic-library-index.json", JSON.stringify({
+            version: 1,
+            generatedAt: new Date().toISOString(),
+            files
+          }, null, 2) + "\\n");
+          console.log(`Generated index for ${files.length} PDF files.`);
           NODE
+      - name: Commit updated library index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/programmatic-library-index.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh programmatic library index"
+            git push origin main
+          else
+            echo "Library index is already up to date."
+          fi
