@@ -16,7 +16,7 @@
     {
       "directory": "content/Fundamental of nursing theoretical",
       "gradeOrder": 1,
-      "subjectPattern": "fundamental\\\\s+of\\\\s+nursing\\\\s+theoretical",
+      "subjectPattern": "fundamental\\s+of\\s+nursing\\s+theoretical",
       "subjectTitle": "Fundamental of Nursing Theoretical"
     }
   ]
