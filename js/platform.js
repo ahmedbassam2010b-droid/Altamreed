@@ -141,7 +141,7 @@ async function library(){
  const isFirstGrade=gradeOrder===1||/الأول|اول|first/i.test(gradeData.name||"");
  const firstGradeSubjects=/^(anatomy|fundamental\s+of\s+nursing\s+(practice|theoretical)|physiology)$/i;
  let programmaticFiles=[];try{programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);}catch(error){console.error("Could not load GitHub library files.",error);}
- const mergedSubjects=subjects.filter(subject=>subject.published!==false&&(!isFirstGrade||firstGradeSubjects.test((subject.title||"").trim())));
+ const mergedSubjects=subjects.filter(subject=>subject.published!==false&&(!isFirstGrade||firstGradeSubjects.test((subject.title||subject.name||"").trim())));
  const subjectById=new Map(mergedSubjects.map(subject=>[subject.id,subject]));
  const allItems=[...items,...programmaticFiles.filter(file=>!items.some(item=>item.sourcePath===file.sourcePath))];
  for(const file of programmaticFiles){if(!subjectById.has(file.subjectId)){const virtual={id:file.subjectId,title:file.subjectTitle,published:true};subjectById.set(file.subjectId,virtual);}}
