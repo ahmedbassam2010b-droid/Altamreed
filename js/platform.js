@@ -25,7 +25,7 @@ async function getProgrammaticFiles(gradeOrder,subjects=[]){
   if(!treeResponse.ok)throw new Error("تعذر قراءة ملفات المكتبة من GitHub.");
   const tree=await treeResponse.json();
   if(tree.truncated)throw new Error("قائمة ملفات GitHub غير مكتملة.");
-  return {manifest,paths:(tree.tree||[]).filter(item=>item.type==="blob"&&/\\.pdf$/i.test(item.path)).map(item=>item.path)};
+  return {manifest,paths:(tree.tree||[]).filter(item=>item.type==="blob"&&/\.pdf$/i.test(item.path)).map(item=>item.path)};
  })();
  const {manifest,paths}=await programmaticTreePromise,files=[];
  for(const source of manifest.sources||[]){
@@ -33,8 +33,8 @@ async function getProgrammaticFiles(gradeOrder,subjects=[]){
   const pattern=new RegExp(source.subjectPattern,"i");
   const subject=subjects.find(item=>pattern.test(item.title||"")&&item.published!==false);
   const subjectId=subject?.id||("github:"+source.directory);
-  for(const filePath of paths.filter(path=>path.startsWith(source.directory.replace(/\\/$/,"")+"/"))){
-   const fileName=filePath.split("/").pop(),title=fileName.replace(/\\.pdf$/i,"").replace(/_/g," ").trim();
+  for(const filePath of paths.filter(path=>path.startsWith(source.directory.replace(/\/$/,"")+"/"))){
+   const fileName=filePath.split("/").pop(),title=fileName.replace(/\.pdf$/i,"").replace(/_/g," ").trim();
    files.push({id:"github:"+filePath,gradeId,subjectId,subjectTitle:subject?.title||source.subjectTitle,title,chapterTitle:title,type:"PDF",url:"https://bawabet-altamreed.com/"+filePath.split("/").map(encodeURIComponent).join("/"),sourceType:"github",sourcePath:filePath,published:true});
   }
  }
@@ -146,7 +146,7 @@ async function library(){
  const gradeData=gradeSnap.exists()?gradeSnap.data():{};
  const gradeOrder=Number(gradeData.order)||0;
  const isFirstGrade=gradeOrder===1||/الأول|اول|first/i.test(gradeData.name||"");
- const firstGradeSubjects=/^(anatomy|fundamental\\s+of\\s+nursing\\s+(practice|theoretical)|physiology)$/i;
+ const firstGradeSubjects=/^(anatomy|fundamental\s+of\s+nursing\s+(practice|theoretical)|physiology)$/i;
  const programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);
  const mergedSubjects=subjects.filter(subject=>subject.published!==false&&(!isFirstGrade||firstGradeSubjects.test((subject.title||"").trim())));
  const subjectById=new Map(mergedSubjects.map(subject=>[subject.id,subject]));
@@ -157,8 +157,8 @@ async function library(){
  const allowedSubjectIds=new Set(visibleSubjects.map(subject=>subject.id));
  allItems.forEach(item=>{if(item.gradeId!==gradeId||!item.subjectId||!allowedSubjectIds.has(item.subjectId))return;groups.get(item.subjectId)?.items.push(item);});
  const grid=el("section","platform-grid");root.append(grid);
- function openGroup(g){grid.replaceChildren();const crumb=el("nav","academic-breadcrumb");crumb.append(btn("كل مواد المكتبة",render,"btn btn-secondary"),el("strong","",g.title));grid.append(crumb);if(!g.items.length){grid.append(el("p","platform-empty","لا توجد ملفات مضافة لهذه المادة بعد."));return;}const chapters=new Map();g.items.forEach(x=>{const k=(x.chapterTitle||"ملفات عامة").trim();if(!chapters.has(k))chapters.set(k,[]);chapters.get(k).push(x);});chapters.forEach((files,title)=>{const section=el("section","library-chapter-section");section.append(el("h2","",title));const list=el("div","platform-grid");files.forEach(x=>{const c=el("article","platform-card library-resource-card");c.append(el("h3","",x.title||"ملف تعليمي"),el("small","",x.type||"ملف"));const link=el("a","btn btn-primary","فتح الملف");let url;try{url=new URL(x.url,location.href);if(!["https:","http:"].includes(url.protocol))throw Error("invalid");}catch(e){url=null;link.setAttribute("aria-disabled","true");link.classList.add("is-disabled");}if(url)link.href="pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(x.title||"عرض الملف");c.append(link);list.append(c);});section.append(list);grid.append(section);});if(/general\\s*surgery|الجراحة العامة|internal\\s*medicine|طب\\s*الباطنة/i.test(g.title)){const notice=el("aside","library-coming-soon");notice.append(el("span","library-coming-soon-icon","✨"),el("strong","","سيتم فتح وتحرير باقي الشباتر قريبًا جدًا."));grid.append(notice);}}
- function render(){grid.replaceChildren();if(!groups.size){grid.append(el("p","platform-empty","لا توجد مواد مضافة للمكتبة في هذا الصف."));return;}[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"ar")).forEach(g=>{const c=card(g.title,"ملفات وملخصات المادة","#",g.items.length?g.items.length+" ملف":"جاهزة لاستقبال الملفات");c.classList.add("library-subject-card");c.dataset.icon=/internal\\s*medicine|طب\\s*الباطنة/i.test(g.title)?"🩺":/general\\s*surgery|الجراحة العامة/i.test(g.title)?"⚕️":/fundamental\\s*of\\s*nursing/i.test(g.title)?"📘":"📚";c.addEventListener("click",e=>{e.preventDefault();openGroup(g);});grid.append(c);});}
+ function openGroup(g){grid.replaceChildren();const crumb=el("nav","academic-breadcrumb");crumb.append(btn("كل مواد المكتبة",render,"btn btn-secondary"),el("strong","",g.title));grid.append(crumb);if(!g.items.length){grid.append(el("p","platform-empty","لا توجد ملفات مضافة لهذه المادة بعد."));return;}const chapters=new Map();g.items.forEach(x=>{const k=(x.chapterTitle||"ملفات عامة").trim();if(!chapters.has(k))chapters.set(k,[]);chapters.get(k).push(x);});chapters.forEach((files,title)=>{const section=el("section","library-chapter-section");section.append(el("h2","",title));const list=el("div","platform-grid");files.forEach(x=>{const c=el("article","platform-card library-resource-card");c.append(el("h3","",x.title||"ملف تعليمي"),el("small","",x.type||"ملف"));const link=el("a","btn btn-primary","فتح الملف");let url;try{url=new URL(x.url,location.href);if(!["https:","http:"].includes(url.protocol))throw Error("invalid");}catch(e){url=null;link.setAttribute("aria-disabled","true");link.classList.add("is-disabled");}if(url)link.href="pdf-viewer?file="+encodeURIComponent(url.href)+"&title="+encodeURIComponent(x.title||"عرض الملف");c.append(link);list.append(c);});section.append(list);grid.append(section);});if(/general\s*surgery|الجراحة العامة|internal\s*medicine|طب\s*الباطنة/i.test(g.title)){const notice=el("aside","library-coming-soon");notice.append(el("span","library-coming-soon-icon","✨"),el("strong","","سيتم فتح وتحرير باقي الشباتر قريبًا جدًا."));grid.append(notice);}}
+ function render(){grid.replaceChildren();if(!groups.size){grid.append(el("p","platform-empty","لا توجد مواد مضافة للمكتبة في هذا الصف."));return;}[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"ar")).forEach(g=>{const c=card(g.title,"ملفات وملخصات المادة","#",g.items.length?g.items.length+" ملف":"جاهزة لاستقبال الملفات");c.classList.add("library-subject-card");c.dataset.icon=/internal\s*medicine|طب\s*الباطنة/i.test(g.title)?"🩺":/general\s*surgery|الجراحة العامة/i.test(g.title)?"⚕️":/fundamental\s*of\s*nursing/i.test(g.title)?"📘":"📚";c.addEventListener("click",e=>{e.preventDefault();openGroup(g);});grid.append(c);});}
  render();
 }
 async function exams(){
