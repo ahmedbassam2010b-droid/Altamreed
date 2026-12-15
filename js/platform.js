@@ -110,7 +110,7 @@ async function library(){
  heading("المكتبة التعليمية","اختر المادة ثم تصفح ملفاتها وفصولها.");
  const [items,subjects,gradeSnap]=await Promise.all([
   rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),
-  rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId))),
+  rows("subjects",query(collection(db,"subjects"),where("gradeId","==",gradeId))),
   getDoc(doc(db,"grades",gradeId))
  ]);
  const gradeData=gradeSnap.exists()?gradeSnap.data():{};
@@ -118,7 +118,7 @@ async function library(){
  const isFirstGrade=gradeOrder===1||/الأول|اول|first/i.test(gradeData.name||"");
  const isSecondGrade=gradeOrder===2||/الثاني|تاني|second/i.test(gradeData.name||"");
  const firstGradeSubjects=/^(anatomy|fundamental\\s+of\\s+nursing\\s+(practice|theoretical)|physiology)$/i;
- const visibleSubjects=subjects.filter(subject=>!isFirstGrade||firstGradeSubjects.test((subject.title||"").trim()));
+ const visibleSubjects=subjects.filter(subject=>subject.published!==false&&(!isFirstGrade||firstGradeSubjects.test((subject.title||"").trim())));
  const groups=new Map(visibleSubjects.map(subject=>[subject.id,{title:subject.title||"مادة تعليمية",items:[]}]));
  const allowedSubjectIds=new Set(visibleSubjects.map(subject=>subject.id));
  items.forEach(item=>{if(item.gradeId!==gradeId||!item.subjectId||!allowedSubjectIds.has(item.subjectId))return;groups.get(item.subjectId)?.items.push(item);});
