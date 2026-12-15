@@ -1,4 +1,4 @@
-name: Sync programmatic library files to Firestore
+name: Validate programmatic library files
 
 on:
   push:
@@ -6,7 +6,6 @@ on:
     paths:
       - "content/**/*.pdf"
       - "content/programmatic-library.json"
-      - "scripts/sync-programmatic-library.mjs"
       - ".github/workflows/sync-programmatic-library.yml"
   workflow_dispatch:
 
@@ -14,19 +13,33 @@ permissions:
   contents: read
 
 jobs:
-  sync-library:
+  validate-library:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install Firebase Admin SDK
-        run: npm install --no-save --no-package-lock firebase-admin@^13
-      - name: Sync repository PDFs into Firestore
-        env:
-          FIREBASE_PROJECT_ID: bawabet-altamreed
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: node scripts/sync-programmatic-library.mjs
+      - name: Validate grade and subject mappings
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, readdir } from "node:fs/promises";
+          import path from "node:path";
+          const manifest = JSON.parse(await readFile("content/programmatic-library.json", "utf8"));
+          async function pdfs(dir) {
+            const entries = await readdir(dir, { withFileTypes: true });
+            const files = [];
+            for (const entry of entries) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) files.push(...await pdfs(full));
+              else if (/\\.pdf$/i.test(entry.name)) files.push(full);
+            }
+            return files;
+          }
+          for (const source of manifest.sources || []) {
+            const files = await pdfs(source.directory);
+            if (!files.length) throw new Error(`No PDF files found in ${source.directory}`);
+            if (!Number.isInteger(Number(source.gradeOrder)) || !source.subjectPattern || !source.subjectTitle) {
+              throw new Error(`Invalid grade/subject mapping for ${source.directory}`);
+            }
+            console.log(`Validated ${files.length} PDFs: ${source.directory} -> grade ${source.gradeOrder} / ${source.subjectTitle}`);
+          }
+          NODE
