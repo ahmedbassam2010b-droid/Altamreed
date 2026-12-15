@@ -34,14 +34,14 @@ let synced = 0;
 
 for (const source of manifest.sources) {
   const grade = grades.find(item => Number(item.order) === Number(source.gradeOrder) && item.active !== false);
-  if (!grade) throw new Error(\`No active grade with order \${source.gradeOrder} was found.\`);
+  if (!grade) throw new Error(`No active grade with order \${source.gradeOrder} was found.`);
 
   const subjectPattern = new RegExp(source.subjectPattern, "i");
   const subjectSnap = await db.collection("subjects").where("gradeId", "==", grade.id).get();
   const subjects = subjectSnap.docs.map(document => ({ id: document.id, ...document.data() }));
   const subject = subjects.find(item => subjectPattern.test(item.title || ""));
   if (!subject) {
-    throw new Error(\`Subject "\${source.subjectTitle}" was not found in grade "\${grade.name}". Create it in the admin panel first.\`);
+    throw new Error(`Subject "\${source.subjectTitle}" was not found in grade "\${grade.name}". Create it in the admin panel first.`);
   }
 
   for (const file of await walk(source.directory)) {
@@ -76,8 +76,8 @@ for (const source of manifest.sources) {
     }, { merge: true });
 
     synced++;
-    console.log(\`Synced \${relativePath} -> grade \${grade.name} / \${subject.title}\`);
+    console.log(`Synced \${relativePath} -> grade \${grade.name} / \${subject.title}`);
   }
 }
 
-console.log(\`Successfully synced \${synced} programmatic PDF files into Firestore.\`);
+console.log(`Successfully synced \${synced} programmatic PDF files into Firestore.`);
