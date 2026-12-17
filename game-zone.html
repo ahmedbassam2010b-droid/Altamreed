@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f8ff"><title>عالم الألعاب | بوابة التمريض</title>
+<link rel="stylesheet" href="css/variables.css"><link rel="stylesheet" href="css/reset.css"><link rel="stylesheet" href="css/global.css"><link rel="stylesheet" href="css/platform.css"><link rel="stylesheet" href="css/game-zone.css">
+</head>
+<body class="game-zone-page">
+<header class="gz-top"><a href="dashboard" class="gz-brand"><img src="assets/images/logo.png" alt="بوابة التمريض"><span>بوابة التمريض<small>GAME WORLD</small></span></a><a href="dashboard" class="gz-back">العودة للمنصة ←</a></header>
+<main class="gz-wrap" id="gameZone">
+<section class="gz-hero"><div><span class="gz-kicker">BAWABET GAME WORLD</span><h1>عالمك.. لعب وتحدي! 🎮</h1><p>17 لعبة ترفيهية، إنجازات ونقاط مستقلة عن تقدمك الدراسي.</p></div><div class="gz-player"><span>رصيد Game XP</span><strong id="gzXp">—</strong><small id="gzLevel">جارٍ تحميل ملف اللاعب</small></div></section>
+<div class="gz-stats" id="gzStats"><div><b id="gzPlayed">0</b><span>جولات مكتملة</span></div><div><b id="gzBest">0</b><span>أفضل نتيجة</span></div><div><b id="gzRank">—</b><span>ترتيبك الدائم</span></div></div>
+<section class="gz-layout"><aside class="gz-side"><h2>الأقسام</h2><button class="gz-filter active" data-filter="all">🌟 كل الألعاب</button><button class="gz-filter" data-filter="puzzle">🧩 ذكاء وألغاز</button><button class="gz-filter" data-filter="memory">🧠 ذاكرة وتركيز</button><button class="gz-filter" data-filter="classic">🕹️ كلاسيك</button><button class="gz-filter" data-filter="fun">🎉 ترفيه وتحدي</button><button class="gz-filter" data-filter="action">⚡ حركة</button><div class="gz-note">الخسارة لا تخصم نقاطًا. نقاط اللعب منفصلة تمامًا عن نقاط الدراسة.</div></aside>
+<section class="gz-content"><div class="gz-section-head"><div><span>اختر لعبتك</span><h2 id="gzSectionTitle">كل الألعاب</h2></div><input id="gzSearch" type="search" placeholder="ابحث عن لعبة..." aria-label="ابحث عن لعبة"></div><div class="gz-games" id="gzGames"></div>
+<section class="gz-board" id="gzBoard" hidden><div class="gz-board-head"><div><button id="gzBack" class="gz-back-game">← كل الألعاب</button><h2 id="gzGameTitle"></h2><p id="gzGameDescription"></p></div><div class="gz-scorebox"><span>النتيجة</span><strong id="gzScore">0</strong><button id="gzRestart">إعادة اللعب ↻</button></div></div><div id="gzGameMount" class="gz-game-mount"></div><p id="gzGameMessage" class="gz-game-message" aria-live="polite"></p></section>
+</section></section>
+<section class="gz-lower"><article><h2>🏆 إنجازاتك</h2><div id="gzAchievements" class="gz-achievements"><p>سيتم عرض إنجازاتك هنا.</p></div></article><article><h2>⭐ لوحة الشرف</h2><div id="gzLeaderboard"><p>جارٍ تحميل ترتيب اللاعبين...</p></div></article></section>
+</main><script type="module" src="js/game-zone.js"></script></body></html>
