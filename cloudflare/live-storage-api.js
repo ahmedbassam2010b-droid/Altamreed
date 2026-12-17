@@ -127,7 +127,7 @@ async function submitAutoGradedExam(request,env){
 }
 
 
-function gameFsValue(v){if(Array.isArray(v))return {arrayValue:{values:v.map(item=>typeof item==="number"?{integerValue:String(item)}:{stringValue:String(item)})}};if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return {nullValue:null};}
+function gameFsValue(v){if(v&&typeof v==="object"&&!Array.isArray(v)&&("mapValue"in v||"arrayValue"in v||"integerValue"in v||"doubleValue"in v||"stringValue"in v||"booleanValue"in v||"nullValue"in v))return v;if(Array.isArray(v))return {arrayValue:{values:v.map(gameFsValue)}};if(v&&typeof v==="object")return {mapValue:{fields:gameFsFields(v)}};if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return {nullValue:null};}
 function gameFsFields(obj){const fields={};for(const [k,v] of Object.entries(obj))if(v!==undefined)fields[k]=gameFsValue(v);return fields;}
 function gameRead(doc,key){const v=doc?.fields?.[key];if(!v)return 0;if("integerValue"in v)return Number(v.integerValue);if("doubleValue"in v)return v.doubleValue;if("stringValue"in v)return v.stringValue;return 0;}
 async function gameGet(path,token,env){return examServiceGet(path,token,env);}
