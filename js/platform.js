@@ -29,8 +29,8 @@ async function getProgrammaticFiles(gradeOrder,subjects=[]){
   const subjectId=subject?.id||("github:"+entry.directory);
   const filePath=entry.path;
   const fileName=filePath.split("/").pop();
-  const subjectPrefix=entry.directory==="content/general-surgery"?/^General Surgery\\s*-\\s*/i:/^Internal Medicine\\s*-\\s*/i;
-  const title=fileName.replace(/\\.pdf$/i,"").replace(/\\s*\\(بوابة التمريض\\)/gi,"").replace(/\\s*\\(\\d+\\)$/,"").replace(/_/g," ").replace(subjectPrefix,"").replace(/\\s+/g," ").trim();
+  const subjectPrefix=entry.directory==="content/general-surgery"?/^General Surgery\s*-\s*/i:/^Internal Medicine\s*-\s*/i;
+  const title=fileName.replace(/\.pdf$/i,"").replace(/\s*\(بوابة التمريض\)/gi,"").replace(/\s*\(\d+\)$/,"").replace(/_/g," ").replace(subjectPrefix,"").replace(/\s+/g," ").trim();
   files.push({id:"github:"+filePath,gradeId,subjectId,subjectTitle:subject?.title||subject?.name||entry.subjectTitle,title,chapterTitle:title,type:"PDF",url:"https://bawabet-altamreed.com/"+filePath.split("/").map(encodeURIComponent).join("/"),sourceType:"github",sourcePath:filePath,published:true});
  }
  return files;
