@@ -25,3 +25,21 @@
 .game-player-page .gz-game-mount .gz-grid[style*="repeat(9"]{max-width:540px}.game-player-page .gz-game-mount .gz-grid[style*="repeat(10"]{max-width:500px}
 @media(max-width:700px){.gp-top{height:58px}.gp-intro{align-items:flex-start;flex-direction:column}.gp-player-stats{width:100%}.gp-player-stats>div{flex:1}.gp-stage{border-radius:19px;padding:14px}.gp-game-mount{min-height:320px;padding:18px 0}.gp-game-mount .gz-grid{gap:4px}.gp-game-mount .gz-cell{border-radius:7px;min-height:0}.gp-title{gap:12px}.gp-icon{width:58px;height:58px;border-radius:17px;font-size:29px}.gp-title p{font-size:11px}.gp-actions{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.gp-game-mount .gz-cell{transition:none}}
+
+html[data-game-page="2048"]{--gp-cyan:#f3a847;}
+html[data-game-page="sudoku"]{--gp-cyan:#6fa8ff;}
+html[data-game-page="mines"]{--gp-cyan:#a8c1d4;}
+html[data-game-page="nonogram"]{--gp-cyan:#b48cff;}
+html[data-game-page="block"]{--gp-cyan:#4ed9cc;}
+html[data-game-page="memory"]{--gp-cyan:#ff85b5;}
+html[data-game-page="simon"]{--gp-cyan:#b9a1ff;}
+html[data-game-page="difference"]{--gp-cyan:#f4c56a;}
+html[data-game-page="sliding"]{--gp-cyan:#7dc6ff;}
+html[data-game-page="snake"]{--gp-cyan:#85db79;}
+html[data-game-page="xo"]{--gp-cyan:#ff8c8c;}
+html[data-game-page="brick"]{--gp-cyan:#ff9b68;}
+html[data-game-page="tetris"]{--gp-cyan:#7db2ff;}
+html[data-game-page="match3"]{--gp-cyan:#ff7fbd;}
+html[data-game-page="jigsaw"]{--gp-cyan:#e5bb79;}
+html[data-game-page="bubble"]{--gp-cyan:#70c9ff;}
+html[data-game-page="runner"]{--gp-cyan:#ffad5e;}
