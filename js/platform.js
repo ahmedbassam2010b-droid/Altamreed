@@ -40,7 +40,7 @@ function shell(){
  const h=el("header","platform-header"),brand=el("a","platform-brand");brand.href="dashboard";
  const logo=el("img","platform-brand-logo");logo.src="assets/images/channel-logo.svg";logo.alt="شعار بوابة التمريض";logo.width=48;logo.height=48;brand.append(logo,el("span","","بوابة التمريض"));
  const nav=el("nav","platform-nav");nav.id="student-platform-nav";nav.setAttribute("aria-label","القائمة الجانبية للطالب");
- [["الرئيسية","dashboard"],["المكتبة التعليمية","library"],["الاختبارات","exams"],["إنجازاتي","gamification"],["لوحة المتصدرين","leaderboard"],["ملفي الشخصي","profile"],["المحفوظات","bookmarks"],["المجتمع","community"],["الإشعارات","notifications"]].forEach(([t,u])=>{const link=el("a","",t);link.href=u;if(location.pathname.endsWith(u))link.setAttribute("aria-current","page");nav.append(link);});
+ [["الرئيسية","dashboard"],["عالم الألعاب","game-zone"],["المكتبة التعليمية","library"],["الاختبارات","exams"],["إنجازاتي","gamification"],["لوحة المتصدرين","leaderboard"],["ملفي الشخصي","profile"],["المحفوظات","bookmarks"],["المجتمع","community"],["الإشعارات","notifications"]].forEach(([t,u])=>{const link=el("a","",t);link.href=u;if(location.pathname.endsWith(u))link.setAttribute("aria-current","page");nav.append(link);});
  nav.append(btn("تسجيل خروج",async()=>{await signOut(auth);location.replace("login");},"platform-logout-menu-btn"));
  const toggle=el("button","platform-menu-toggle","☰");toggle.type="button";toggle.setAttribute("aria-label","فتح القائمة الجانبية");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-controls",nav.id);
  const overlay=el("button","platform-menu-overlay");overlay.type="button";overlay.setAttribute("aria-label","إغلاق القائمة الجانبية");overlay.hidden=true;
@@ -77,7 +77,7 @@ async function dashboard(){
  const stats=el("section","student-home-stats");
  [["الملفات المتاحة",availableFileCount,"📚"],["الاختبارات المتاحة",exams.length,"📝"],["نقاط الخبرة",xp.toLocaleString("ar-EG"),"✦"]].forEach(([label,value,icon])=>{const c=el("article","student-home-stat");c.append(el("span","student-home-stat-icon",icon),el("strong","",String(value)),el("small","",label));stats.append(c);});root.append(stats);
  const panel=el("section","platform-panel student-home-panel");panel.append(el("div","student-home-section-head","ابدأ من هنا"));
- const shortcuts=[["الملفات والملخصات","📚","library"],["بنك الاختبارات","📝","exams"],["إنجازاتي ونقاطي","🏅","gamification"],["لوحة المتصدرين","🏆","leaderboard"],["ملفي الشخصي","👤","profile"],["مجتمع الطلاب","💬","community"]];
+ const shortcuts=[["عالم الألعاب","🎮","game-zone"],["الملفات والملخصات","📚","library"],["بنك الاختبارات","📝","exams"],["إنجازاتي ونقاطي","🏅","gamification"],["لوحة المتصدرين","🏆","leaderboard"],["ملفي الشخصي","👤","profile"],["مجتمع الطلاب","💬","community"]];
  const grid=el("div","student-home-shortcuts");shortcuts.forEach(([t,i,u])=>{const a=el("a","student-home-shortcut");a.href=u;a.append(el("span","",i),el("strong","",t));grid.append(a);});panel.append(grid);root.append(panel);
 }
 async function profile(){
