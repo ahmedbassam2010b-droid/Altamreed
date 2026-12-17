@@ -54,7 +54,7 @@ assert.match(gradingWorker, /xpTransactions\/exam_/, "XP must be awarded at most
 assert.match(gradingWorker, /examPasses\//, "A successful exam must create a server-owned pass lock.");
 assert.match(gradingWorker, /const passed=percentage>=60/, "Exam passing threshold must be 60 percent.");
 assert.match(gradingWorker, /if\(existingPass\)throw new Error\(/, "The grading Worker must reject submissions after a student has passed.");
-assert.match(gradingWorker, /currentDocument:\{exists:false\}.*examPasses/s, "The pass lock must be created atomically and only once.");
+assert.match(gradingWorker, /examPasses\/.*?currentDocument:\{exists:false\}/s, "The pass lock must be created atomically and only once.");
 assert.match(platform, /async function exams\(\)[\s\S]*?own\("examAttempts"\)/, "The exam list must derive passed state from the student's attempts.");
 assert.match(platform, /examPasses/, "The exam page must check the server-owned pass lock before opening.");
 assert.match(platform, /percentage\)>=60/, "The student UI must lock an exam after a 60 percent result.");
