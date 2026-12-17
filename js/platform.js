@@ -214,9 +214,9 @@ async function exams(){
 }
 async function exam(){
  const id=params.get("id");if(!id)return empty("لم يتم تحديد الاختبار.");
- const [snap,passSnap,attempts]=await Promise.all([getDoc(doc(db,"exams",id)),getDoc(doc(db,"examPasses",id+"_"+user.uid)),own("examAttempts")]);
+ const [snap,attempts]=await Promise.all([getDoc(doc(db,"exams",id)),own("examAttempts")]);
  if(!snap.exists()||!snap.data().published||snap.data().gradeId!==gradeId)return empty("الاختبار غير متاح لصفك الدراسي.");
- const previousPass=passSnap.exists()||attempts.some(a=>a.examId===id&&(a.passed===true||Number(a.percentage)>=60));
+ const previousPass=attempts.some(a=>a.examId===id&&(a.passed===true||Number(a.percentage)>=60));
  if(previousPass){heading("تم اجتياز الاختبار","لقد حققت درجة النجاح المطلوبة في هذا الاختبار.");const locked=el("section","platform-panel exam-locked-panel");locked.append(el("span","exam-lock-icon","🔒"),el("h2","","تم اجتياز الاختبار بنجاح"),el("p","muted","لا يمكن إعادة فتح هذا الاختبار بعد تحقيق 60% أو أكثر."),btn("العودة إلى اختبارات المادة",()=>location.href="exams?subject="+encodeURIComponent(snap.data().subjectId||snap.data().subjectTitle||""),"btn btn-secondary"));root.append(locked);return;}
  const ex=snap.data(),questions=ex.questions||[],duration=Math.max(1,Number(ex.duration)||30);
  heading(ex.title||"الاختبار","أجب قبل انتهاء الوقت؛ سيُصحح الاختبار تلقائيًا وتظهر نتيجتك فور التسليم.");
