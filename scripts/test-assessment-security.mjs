@@ -51,6 +51,15 @@ assert.match(gradingWorker, /examServiceToken\(/, "Answer keys must be read by a
 assert.match(gradingWorker, /examAnswerKeys\//, "The trusted grading Worker must read the private answer key.");
 assert.match(gradingWorker, /status:"graded"/, "The trusted Worker must store final graded attempts.");
 assert.match(gradingWorker, /xpTransactions\/exam_/, "XP must be awarded at most once per student and exam.");
+assert.match(gradingWorker, /examPasses\//, "A successful exam must create a server-owned pass lock.");
+assert.match(gradingWorker, /const passed=percentage>=60/, "Exam passing threshold must be 60 percent.");
+assert.match(gradingWorker, /if\(existingPass\)throw new Error\(/, "The grading Worker must reject submissions after a student has passed.");
+assert.match(gradingWorker, /examPasses\/.*?currentDocument:\{exists:false\}/s, "The pass lock must be created atomically and only once.");
+assert.match(platform, /async function exams\(\)[\s\S]*?own\("examAttempts"\)/, "The exam list must derive passed state from the student's attempts.");
+assert.match(platform, /examPasses/, "The exam page must check the server-owned pass lock before opening.");
+assert.match(platform, /percentage\)>=60/, "The student UI must lock an exam after a 60 percent result.");
+assert.match(platform, /إعادة المحاولة/, "Failed students must be able to retry the exam.");
+assert.match(rules, /match \/examPasses\/\{id\}[\s\S]*?resource\.data\.uid==request\.auth\.uid/, "Students may read only their own pass lock.");
 console.log("Assessment security checks passed.");
 
 const academyRules = rules.slice(rules.indexOf("function academyExists"));
