@@ -165,8 +165,8 @@ async function exams(){
  const passedIds=new Set(attempts.filter(a=>Number(a.percentage)>=60||a.passed===true).map(a=>a.examId));
  items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
  const subjectKey=x=>String(x.subjectId||x.subjectTitle||"غير مصنف");
- const selected=params.get("subject");
- heading("بنك الاختبارات",selected?"اختبارات المادة المحددة. النجاح من 60%، ويمكن إعادة المحاولة قبل النجاح.":"اختر المادة لعرض الاختبارات المتاحة فيها.");
+ const selected=params.get("subject"),selectedChapter=params.get("chapter");
+ heading("بنك الاختبارات",selected?"اختر الشابتر لعرض اختباراته، ثم اختر الاختبار المناسب.":"اختر المادة لعرض الشباتر والاختبارات المتاحة.");
  if(!items.length)return empty("لا توجد اختبارات منشورة لصفك حاليًا.");
  if(!selected){
   const groups=new Map();
@@ -175,11 +175,33 @@ async function exams(){
   [...groups.values()].forEach(g=>{const c=card(g.title,"الاختبارات المتاحة لمادة "+g.title,"exams?subject="+encodeURIComponent(g.key),g.count+" اختبار • "+g.passed+" تم اجتيازه");c.classList.add("exam-subject-card");grid.append(c);});
   root.append(grid);return;
  }
- const matching=items.filter(x=>subjectKey(x)===selected);
- const subjectTitle=matching[0]?.subjectTitle||selected;
- const back=el("a","btn btn-secondary exams-back-link","العودة إلى المواد");back.href="exams";root.append(back);
+ const subjectItems=items.filter(x=>subjectKey(x)===selected);
+ const subjectTitle=subjectItems[0]?.subjectTitle||selected;
+ const backSubjects=el("a","btn btn-secondary exams-back-link","العودة إلى المواد");backSubjects.href="exams";root.append(backSubjects);
+ const chapterDocs=await getDocs(query(collection(db,"chapters"),where("gradeId","==",gradeId),where("published","==",true)));
+ const groups=new Map();
+ chapterDocs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.subjectId===selected&&c.gradeId===gradeId).forEach(c=>groups.set(c.id,{key:c.id,title:c.title||"شابتر",items:[]}));
+ subjectItems.forEach(x=>{
+  let key=x.chapterId||"";
+  if(!key&&x.chapterTitle)key="legacy:"+x.chapterTitle;
+  if(!key)key="__unassigned";
+  const title=x.chapterTitle||(key==="__unassigned"?"اختبارات عامة": "شابتر");
+  if(!groups.has(key))groups.set(key,{key,title,items:[]});
+  groups.get(key).items.push(x);
+ });
+ if(!selectedChapter){
+  const chapterGrid=el("section","platform-grid exams-subject-grid");
+  const ordered=[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"ar"));
+  ordered.forEach(g=>{const passed=g.items.filter(x=>passedIds.has(x.id)).length;const c=card(g.title,"اختبارات الشابتر "+g.title,"exams?subject="+encodeURIComponent(selected)+"&chapter="+encodeURIComponent(g.key),g.items.length?g.items.length+" اختبار • "+passed+" تم اجتيازه":"لا توجد اختبارات منشورة بعد");c.classList.add("exam-subject-card","exam-chapter-card");chapterGrid.append(c);});
+  if(!ordered.length)chapterGrid.append(el("p","platform-empty","لم تتم إضافة شباتر لهذه المادة بعد. يمكن للأدمن إضافتها من لوحة الإدارة."));
+  root.append(chapterGrid);return;
+ }
+ const backChapters=el("a","btn btn-secondary exams-back-link","العودة إلى شباتر "+subjectTitle);backChapters.href="exams?subject="+encodeURIComponent(selected);root.append(backChapters);
+ const chosen=groups.get(selectedChapter);
+ if(!chosen)return empty("الشابتر غير موجود أو غير متاح لهذه المادة.");
+ root.append(el("h2","exam-chapter-heading",chosen.title),el("p","muted","الاختبارات المتاحة في هذا الشابتر. النجاح من 60%، ويمكن إعادة المحاولة قبل النجاح."));
  const grid=el("section","platform-grid exams-list-grid");
- matching.forEach(x=>{
+ chosen.items.forEach(x=>{
   const passed=passedIds.has(x.id),meta=(x.questions||[]).length+" سؤال • "+(x.duration||30)+" دقيقة";
   const c=card(x.title||"اختبار",x.description||"اختبر فهمك للمحتوى",passed?"#":"exam?id="+encodeURIComponent(x.id),meta);
   c.classList.add("exam-card",passed?"is-passed":"is-available");
@@ -187,7 +209,7 @@ async function exams(){
   else{const last=attempts.filter(a=>a.examId===x.id).sort((a,b)=>(b.submittedAt?.seconds||0)-(a.submittedAt?.seconds||0))[0];if(last)c.append(el("small","exam-retry-note","آخر نتيجة: "+Number(last.percentage||0)+"% — يمكنك إعادة المحاولة"));}
   grid.append(c);
  });
- if(!matching.length)grid.append(el("p","platform-empty","لا توجد اختبارات منشورة لهذه المادة."));
+ if(!chosen.items.length)grid.append(el("p","platform-empty","لا توجد اختبارات منشورة لهذا الشابتر حتى الآن."));
  root.append(grid);
 }
 async function exam(){
