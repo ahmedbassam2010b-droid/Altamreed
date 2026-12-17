@@ -55,18 +55,20 @@ async function dailyChallengeData(){const items=await rows("dailyChallenges",que
 async function showDailyChallengePopup(){const item=await dailyChallengeData();if(!item)return;const responseRef=doc(db,"challengeResponses",item.id+"_"+user.uid),old=await getDoc(responseRef);if(old.exists())return;const overlay=el("div","daily-challenge-overlay"),panel=el("section","daily-challenge-modal");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.append(el("p","daily-challenge-kicker","تحدي بوابة التمريض اليومي"),el("h2","",item.title||"تحدي اليوم"),el("p","daily-challenge-question",item.question||""),el("p","daily-challenge-reward","المكافأة بعد اعتماد الإدارة: "+Math.max(0,Math.min(40,(item.rewardXp==null?10:Number(item.rewardXp))))+" XP"));const form=el("form","daily-challenge-form");(item.choices||[]).forEach((choice,index)=>{const label=el("label","exam-option"),radio=el("input");radio.type="radio";radio.name="dailyChoice";radio.value=String(index);radio.required=true;label.append(radio,el("span","",choice));form.append(label);});const submit=el("button","btn btn-primary","إرسال الإجابة"),later=btn("لاحقًا",()=>overlay.remove(),"btn btn-secondary");submit.type="submit";form.append(submit,later);panel.append(form);overlay.append(panel);document.body.append(overlay);form.onsubmit=async event=>{event.preventDefault();const selectedIndex=Number(new FormData(form).get("dailyChoice"));submit.disabled=true;try{await runTransaction(db,async transaction=>{const oldResponse=await transaction.get(responseRef);if(oldResponse.exists())throw new Error("CHALLENGE_ALREADY_DONE");transaction.set(responseRef,{uid:user.uid,challengeId:item.id,selectedIndex,status:"pending",submittedAt:serverTimestamp()});});form.replaceChildren(el("p","platform-feedback","تم تسجيل إجابتك بنجاح، وهي الآن قيد مراجعة الإدارة. ستظهر النتيجة والنقاط بعد اعتمادها."),btn("إغلاق",()=>overlay.remove(),"btn btn-secondary"));}catch(error){console.error(error);submit.disabled=false;msg(error.message==="CHALLENGE_ALREADY_DONE"?"لقد أجبت عن تحدي اليوم بالفعل.":"تعذر حفظ الإجابة. حاول مرة أخرى.");}};}
 async function dashboard(){
  heading("مساحتك التعليمية","كل أدوات المذاكرة والملفات والاختبارات في مكان واحد.");
- const [files,exams,profile,gradeSnap,subjects]=await Promise.all([
+ const results=await Promise.allSettled([
   rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),
   rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),
   getDoc(doc(db,"publicProfiles",user.uid)),
-  getDoc(doc(db,"grades",gradeId)),
-  rows("subjects",query(collection(db,"subjects"),where("gradeId","==",gradeId)))
+  getDoc(doc(db,"grades",gradeId))
  ]);
- const gradeOrder=Number(gradeSnap.data()?.order)||0;
- let programmaticFiles=[];try{programmaticFiles=await getProgrammaticFiles(gradeOrder,subjects);}catch(error){console.warn("GitHub library index unavailable; counting Firestore files only.",error);}
+ const value=(index,fallback)=>results[index].status==="fulfilled"?results[index].value:fallback;
+ results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Dashboard data source unavailable:",["library","exams","publicProfiles","grades"][index],result.reason);});
+ const files=value(0,[]),exams=value(1,[]),profile=value(2,null),gradeSnap=value(3,null);
+ const gradeOrder=Number(gradeSnap?.data()?.order)||0;
+ let programmaticFiles=[];try{programmaticFiles=await getProgrammaticFiles(gradeOrder);}catch(error){console.warn("GitHub library index unavailable; counting Firestore files only.",error);}
  const knownPaths=new Set(files.map(item=>item.sourcePath).filter(Boolean));
  const availableFileCount=files.length+programmaticFiles.filter(item=>!knownPaths.has(item.sourcePath)).length;
- const xp=Math.max(0,Number(profile.data()?.xp)||0);
+ const xp=Math.max(0,Number(profile?.data()?.xp)||0);
  const hero=el("section","student-home-hero"),copy=el("div","student-home-copy");
  copy.append(el("p","student-home-kicker","BAWABET ALTAMREED • LEARNING SPACE"),el("h2","","أهلاً بعودتك، "+(user.displayName||"طالب بوابة التمريض")),el("p","","مكتبتك التعليمية هي مكانك الأساسي للمذاكرة والوصول إلى الملفات والملخصات."));
  const action=el("a","btn btn-primary","افتح المكتبة التعليمية");action.href="library";hero.append(copy,action);root.append(hero);
@@ -76,7 +78,6 @@ async function dashboard(){
  const shortcuts=[["الملفات والملخصات","📚","library"],["بنك الاختبارات","📝","exams"],["إنجازاتي ونقاطي","🏅","gamification"],["لوحة المتصدرين","🏆","leaderboard"],["ملفي الشخصي","👤","profile"],["مجتمع الطلاب","💬","community"]];
  const grid=el("div","student-home-shortcuts");shortcuts.forEach(([t,i,u])=>{const a=el("a","student-home-shortcut");a.href=u;a.append(el("span","",i),el("strong","",t));grid.append(a);});panel.append(grid);root.append(panel);
 }
-
 async function profile(){
   heading("ملفي الشخصي","مساحتك الخاصة: بياناتك، تقدمك الدراسي، إنجازاتك، وذكريات رحلتك في بوابة التمريض.");
   const [studentSnap,publicSnap,attempts,transactions,tasks,bookmarksList,challengeResponses]=await Promise.all([
