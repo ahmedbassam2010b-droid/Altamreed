@@ -71,10 +71,11 @@ else if(name==="chapters"){const title=prompt("اسم الفصل:",data.title||"
 else if(name==="lessons"){const title=prompt("عنوان الدرس:",data.title||"");if(title===null)return;const content=prompt("محتوى الدرس:",data.content||"");if(content===null)return;const order=Number(prompt("ترتيب الدرس:",String(data.order||1)));if(!Number.isInteger(order)||order<1)return report("الترتيب يجب أن يكون رقمًا صحيحًا موجبًا.","error");await updateDoc(doc(db,name,d.id),{title:title.trim(),content,order,updatedAt:serverTimestamp()});}
 else {const displayName=prompt("اسم الطالب:",data.displayName||"");if(displayName===null)return;const gradeId=prompt("معرّف الصف الدراسي:",data.gradeId||"");if(gradeId===null)return;if(!gradesCache.some(g=>g.id===gradeId&&g.active!==false))return report("معرّف الصف غير صحيح أو غير نشط.","error");const gradeName=gradesCache.find(g=>g.id===gradeId).name;await updateDoc(doc(db,"users",d.id),{displayName:displayName.trim(),gradeId,gradeName,updatedAt:serverTimestamp()});}
 report("تم حفظ التعديلات.","success");await refresh();}catch(e){failed(e);}};r.append(edit);}if(name!=="users"&&name!=="xpTransactions"){const b=el("button","btn btn-danger","حذف");b.onclick=async()=>{if(confirm("تأكيد الحذف؟")){try{await deleteDoc(doc(db,name,d.id));r.remove();}catch(e){failed(e);}}};r.append(b);}box.append(r);});}
-async function refreshGrades(){const snapshot=await getDocs(collection(db,"grades"));const grades=snapshot.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));gradesCache=grades;const ids=["examGrade","resourceGrade","revisionGrade","challengeGrade","simulationGrade","gamificationTaskGrade"];ids.forEach(id=>{const s=$("#"+id);if(!s)return;s.replaceChildren(new Option("اختر الصف",""));grades.filter(g=>g.active!==false).forEach(g=>s.add(new Option(g.name,g.id)));});const box=$("#gradesList");if(box){box.replaceChildren();if(!grades.length)box.append(el("p","muted","لم تتم إضافة صفوف بعد."));grades.forEach(g=>{const row=el("div","admin-item");row.append(el("strong","",g.name||"صف بدون اسم"));const edit=el("button","btn btn-secondary","تعديل الاسم");edit.onclick=async()=>{const name=prompt("اكتب اسم الصف الجديد:",g.name||"");if(!name||!name.trim())return;try{await updateDoc(doc(db,"grades",g.id),{name:name.trim(),updatedAt:serverTimestamp()});report("تم تعديل الصف.","success");await refresh();}catch(e){failed(e);}};const toggle=el("button","btn btn-secondary",g.active===false?"تفعيل":"إيقاف");toggle.onclick=async()=>{try{await updateDoc(doc(db,"grades",g.id),{active:g.active===false,updatedAt:serverTimestamp()});report("تم تحديث حالة الصف.","success");await refresh();}catch(e){failed(e);}};row.append(edit,toggle);box.append(row);});}return grades;}
+async function refreshGrades(){const snapshot=await getDocs(collection(db,"grades"));const grades=snapshot.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));gradesCache=grades;const ids=["examGrade","resourceGrade","revisionGrade","simulationGrade","gamificationTaskGrade","chapterManagerGrade"];ids.forEach(id=>{const s=$("#"+id);if(!s)return;s.replaceChildren(new Option("اختر الصف",""));grades.filter(g=>g.active!==false).forEach(g=>s.add(new Option(g.name,g.id)));});const box=$("#gradesList");if(box){box.replaceChildren();if(!grades.length)box.append(el("p","muted","لم تتم إضافة صفوف بعد."));grades.forEach(g=>{const row=el("div","admin-item");row.append(el("strong","",g.name||"صف بدون اسم"));const edit=el("button","btn btn-secondary","تعديل الاسم");edit.onclick=async()=>{const name=prompt("اكتب اسم الصف الجديد:",g.name||"");if(!name||!name.trim())return;try{await updateDoc(doc(db,"grades",g.id),{name:name.trim(),updatedAt:serverTimestamp()});report("تم تعديل الصف.","success");await refresh();}catch(e){failed(e);}};const toggle=el("button","btn btn-secondary",g.active===false?"تفعيل":"إيقاف");toggle.onclick=async()=>{try{await updateDoc(doc(db,"grades",g.id),{active:g.active===false,updatedAt:serverTimestamp()});report("تم تحديث حالة الصف.","success");await refresh();}catch(e){failed(e);}};row.append(edit,toggle);box.append(row);});}return grades;}
 async function refresh(){
  const grades=await refreshGrades();
  const subjects=await getDocs(collection(db,"subjects"));
+ await refreshChapterManagerSubjects();
  const examSelect=$("#examSubject");if(examSelect){examSelect.replaceChildren(new Option("اختر تصنيف الاختبار",""));subjects.docs.forEach(d=>{const x=d.data();if(x.gradeId===val("examGrade")||!val("examGrade"))examSelect.add(new Option(x.title||"تصنيف",d.id));});}
  await refreshExamChapters();
  const resourceSubject=$("#resourceSubject");if(resourceSubject){const selected=resourceSubject.value;resourceSubject.replaceChildren(new Option("اختر المادة",""));subjects.docs.forEach(d=>{const x=d.data();if(x.gradeId===val("resourceGrade"))resourceSubject.add(new Option(x.title||"مادة",d.id));});if(selected)resourceSubject.value=selected;await refreshLibraryChapters();}
@@ -105,7 +106,7 @@ function setupAdminNavigation(){
   {id:"overview",title:"نظرة عامة",icon:"⌂",match:()=>false},
   {id:"students",title:"الطلاب والحسابات",icon:"♙",match:t=>/إدارة حسابات الطلاب|رسائل الطلاب/.test(t)},
   {id:"library",title:"المكتبة التعليمية",icon:"▤",match:t=>/المكتبة|مورد للمكتبة/.test(t)},
-  {id:"exams",title:"الاختبارات والتصحيح",icon:"✓",match:t=>/اختبار|نتائج الاختبارات|إجابات التحديات/.test(t)},
+  {id:"exams",title:"الاختبارات والتصحيح",icon:"✓",match:t=>/اختبار|نتائج الاختبارات|إجابات التحديات|الشباتر/.test(t)},
   {id:"grades",title:"الصفوف الدراسية",icon:"▦",match:t=>/إدارة الصفوف/.test(t)},
   {id:"rewards",title:"النقاط والإنجازات",icon:"★",match:t=>/XP|الخبرة|المهام التعليمية|طلبات إنجاز|بطاقة مراجعة|بطاقات المراجعة/.test(t)},
   {id:"activities",title:"التحديات والمحاكاة",icon:"✦",match:t=>/التحدي اليومي|التحديات اليومية|سيناريو|محاولات المحاكاة/.test(t)},
@@ -202,6 +203,47 @@ async function refreshExamChapters(){const select=$("#examChapter");if(!select)r
 $("#examGrade")?.addEventListener("change",async()=>{const select=$("#examSubject");if(!select)return;select.replaceChildren(new Option("اختر المادة",""));const snap=await getDocs(collection(db,"subjects"));snap.docs.forEach(d=>{const x=d.data();if(x.gradeId===val("examGrade"))select.add(new Option(x.title||"مادة",d.id));});await refreshExamChapters();});
 $("#examSubject")?.addEventListener("change",refreshExamChapters);
 $("#addExamChapter")?.addEventListener("click",async()=>{const subjectId=val("examSubject"),gradeId=val("examGrade");if(!subjectId||!gradeId)return report("اختر الصف والمادة أولًا.","error");const title=prompt("اكتب اسم الشابتر:");if(!title?.trim())return;try{const subject=await getDoc(doc(db,"subjects",subjectId));if(!subject.exists()||subject.data().gradeId!==gradeId)return report("المادة لا تتبع الصف المحدد.","error");const existing=await getDocs(query(collection(db,"chapters"),where("subjectId","==",subjectId)));if(existing.docs.some(d=>String(d.data().title||"").trim().toLowerCase()===title.trim().toLowerCase()))return report("هذا الشابتر موجود بالفعل في المادة.","error");const created=await addDoc(collection(db,"chapters"),{gradeId,subjectId,title:title.trim(),subjectTitle:subject.data().title||"",published:true,order:existing.size+1,createdAt:serverTimestamp()});await refreshExamChapters();$("#examChapter").value=created.id;report("تمت إضافة الشابتر وربطه بالمادة.","success");}catch(e){failed(e);}});
+async function refreshChapterManagerSubjects(){
+ const gradeId=val("chapterManagerGrade"),select=$("#chapterManagerSubject");if(!select)return;
+ const previous=select.value;select.replaceChildren(new Option("اختر المادة",""));
+ if(!gradeId){await refreshChapterManagerList();return;}
+ const snap=await getDocs(collection(db,"subjects"));
+ snap.docs.forEach(d=>{const x=d.data();if(x.gradeId===gradeId)select.add(new Option(x.title||"مادة",d.id));});
+ if(previous&&[...select.options].some(o=>o.value===previous))select.value=previous;
+ await refreshChapterManagerList();
+}
+async function refreshChapterManagerList(){
+ const box=$("#chapterManagerList");if(!box)return;box.replaceChildren();
+ const gradeId=val("chapterManagerGrade"),subjectId=val("chapterManagerSubject");
+ if(!gradeId||!subjectId){box.append(el("p","muted","اختر الصف والمادة لعرض الشباتر المسجلة."));return;}
+ try{
+  const snap=await getDocs(query(collection(db,"chapters"),where("subjectId","==",subjectId)));
+  const chapters=snap.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.gradeId===gradeId).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+  if(!chapters.length){box.append(el("p","muted","لا توجد شباتر لهذه المادة حتى الآن."));return;}
+  chapters.forEach(ch=>{
+   const row=el("article","admin-item");row.append(el("strong","",(Number(ch.order)||0)+". "+(ch.title||"شابتر بدون اسم")));
+   const edit=el("button","btn btn-secondary","تعديل الاسم والترتيب");
+   edit.onclick=async()=>{const title=prompt("اسم الشابتر:",ch.title||"");if(title===null)return;if(!title.trim())return report("اكتب اسمًا صحيحًا للشابتر.","error");const order=Number(prompt("ترتيب الشابتر:",String(ch.order||1)));if(!Number.isInteger(order)||order<1)return report("الترتيب يجب أن يكون رقمًا صحيحًا موجبًا.","error");try{await updateDoc(doc(db,"chapters",ch.id),{title:title.trim(),order,updatedAt:serverTimestamp()});report("تم تحديث الشابتر.","success");await refreshChapterManagerList();await refreshExamChapters();}catch(e){failed(e);}};
+   const remove=el("button","btn btn-danger","حذف الشابتر");remove.onclick=async()=>{if(!confirm("هل تريد حذف هذا الشابتر؟ لن يتم حذف الاختبارات المرتبطة به تلقائيًا."))return;try{await deleteDoc(doc(db,"chapters",ch.id));report("تم حذف الشابتر. راجع الاختبارات المرتبطة به قبل إعادة نشرها.","success");await refreshChapterManagerList();await refreshExamChapters();}catch(e){failed(e);}};
+   row.append(edit,remove);box.append(row);
+  });
+ }catch(e){failed(e);}
+}
+$("#chapterManagerGrade")?.addEventListener("change",async()=>{const s=$("#chapterManagerSubject");if(s)s.replaceChildren(new Option("اختر المادة",""));await refreshChapterManagerSubjects();});
+$("#chapterManagerSubject")?.addEventListener("change",refreshChapterManagerList);
+$("#chapterManagerForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const gradeId=val("chapterManagerGrade"),subjectId=val("chapterManagerSubject"),title=val("chapterManagerTitle"),order=Number(val("chapterManagerOrder"));
+ if(!gradeId||!subjectId||!title)return report("اختر الصف والمادة واكتب اسم الشابتر.","error");
+ if(!Number.isInteger(order)||order<1)return report("ترتيب الشابتر يجب أن يكون رقمًا صحيحًا موجبًا.","error");
+ try{
+  const subject=await getDoc(doc(db,"subjects",subjectId));
+  if(!subject.exists()||subject.data().gradeId!==gradeId)return report("المادة المختارة لا تتبع الصف المحدد.","error");
+  const existing=await getDocs(query(collection(db,"chapters"),where("subjectId","==",subjectId)));
+  if(existing.docs.some(d=>d.data().gradeId===gradeId&&String(d.data().title||"").trim().toLowerCase()===title.toLowerCase()))return report("هذا الشابتر موجود بالفعل في المادة.","error");
+  await addDoc(collection(db,"chapters"),{gradeId,subjectId,title,subjectTitle:subject.data().title||"",published:true,order,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  $("#chapterManagerTitle").value="";report("تمت إضافة الشابتر وربطه بالصف والمادة بنجاح.","success");await refreshChapterManagerList();await refreshExamChapters();
+ }catch(e){failed(e);}
+});
 async function refreshLibraryChapters(){const select=$("#resourceChapter");if(!select)return;select.replaceChildren(new Option("ملفات عامة / بدون فصل",""));const subjectId=val("resourceSubject");if(!subjectId)return;const snap=await getDocs(query(collection(db,"chapters"),where("subjectId","==",subjectId)));snap.docs.forEach(d=>select.add(new Option(d.data().title||"فصل",d.id)));}
 $("#resourceGrade")?.addEventListener("change",async()=>{const s=$("#resourceSubject");if(!s)return;s.replaceChildren(new Option("اختر المادة",""));$("#resourceChapter")?.replaceChildren(new Option("ملفات عامة / بدون فصل",""));const all=await getDocs(collection(db,"subjects"));all.docs.forEach(d=>{if(d.data().gradeId===val("resourceGrade"))s.add(new Option(d.data().title||"مادة",d.id));});await refreshLibraryChapters();});
 $("#resourceSubject")?.addEventListener("change",refreshLibraryChapters);
