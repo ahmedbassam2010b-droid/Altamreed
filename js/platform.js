@@ -178,7 +178,7 @@ async function exams(){
  const subjectItems=items.filter(x=>subjectKey(x)===selected);
  const subjectTitle=subjectItems[0]?.subjectTitle||selected;
  const backSubjects=el("a","btn btn-secondary exams-back-link","العودة إلى المواد");backSubjects.href="exams";root.append(backSubjects);
- const chapterDocs=await getDocs(query(collection(db,"chapters"),where("published","==",true)));
+ const chapterDocs=await getDocs(query(collection(db,"chapters"),where("gradeId","==",gradeId),where("published","==",true)));
  const groups=new Map();
  chapterDocs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.subjectId===selected&&c.gradeId===gradeId).forEach(c=>groups.set(c.id,{key:c.id,title:c.title||"شابتر",items:[]}));
  subjectItems.forEach(x=>{
