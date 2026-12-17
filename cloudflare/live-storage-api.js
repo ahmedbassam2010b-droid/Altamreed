@@ -143,12 +143,12 @@ async function awardGame(request,env){
  const [profile,limitDoc,prior]=await Promise.all([gameGet(profilePath,token,env),gameGet(limitPath,token,env),gameGet(transactionPath,token,env)]);
  if(prior)throw new Error("تم تسجيل هذه الجولة بالفعل.");
  const raw=Math.max(1,Math.min(15,Math.floor(Math.log2(score+1)*2)));
- const used=gameRead(limitDoc,gameId),awarded=Math.max(0,Math.min(raw,120-used));
+ const used=gameRead(limitDoc,gameId),usedTotal=gameRead(limitDoc,"totalAwarded"),awarded=Math.max(0,Math.min(raw,120-used,300-usedTotal));
  const total=gameRead(profile,"gameXp")+awarded,level=Math.floor(Math.sqrt(total/100))+1;
  const gamesPlayed=gameRead(profile,"gamesPlayed")+1,bestScore=Math.max(gameRead(profile,"bestScore"),Math.floor(score));
- const displayName=str(student,"displayName")||user.name;
+ const displayName=str(student,"displayName")||user.name;const achievements=[];if(gamesPlayed>=1)achievements.push("أول جولة");if(gamesPlayed>=10)achievements.push("عاشق الألعاب");if(gamesPlayed>=50)achievements.push("لاعب محترف");if(total>=100)achievements.push("جامع النقاط");if(total>=500)achievements.push("نجم الألعاب");
  await gamePatch(profilePath,{uid:user.uid,displayName,gameXp:total,level,gamesPlayed,bestScore,weeklyGameXp:(gameRead(profile,"weekKey")===week?gameRead(profile,"weeklyGameXp"):0)+awarded,monthlyGameXp:(gameRead(profile,"monthKey")===month?gameRead(profile,"monthlyGameXp"):0)+awarded,weekKey:week,monthKey:month,lastPlayedAt:now.toISOString()},token,env);
- await gamePatch(limitPath,{uid:user.uid,day,...{[gameId]:used+awarded}},token,env);
+ await gamePatch(limitPath,{uid:user.uid,day,totalAwarded:usedTotal+awarded,...{[gameId]:used+awarded}},token,env);
  await gamePatch(transactionPath,{uid:user.uid,gameId,score:Math.floor(score),seconds,awarded,createdAt:now.toISOString()},token,env);
  return {success:true,gameXp:total,level,gamesPlayed,bestScore,awarded,dailyRemaining:Math.max(0,120-used-awarded)};
 }
