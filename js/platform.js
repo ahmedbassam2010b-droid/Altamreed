@@ -134,7 +134,7 @@ async function library(){
  heading("المكتبة التعليمية","اختر المادة ثم تصفح ملفاتها وفصولها.");
  const [items,subjects,gradeSnap]=await Promise.all([
   rows("library",query(collection(db,"library"),where("published","==",true),where("gradeId","==",gradeId))),
-  rows("subjects",query(collection(db,"subjects"),where("gradeId","==",gradeId))),
+  rows("subjects",query(collection(db,"subjects"),where("published","==",true),where("gradeId","==",gradeId))),
   getDoc(doc(db,"grades",gradeId))
  ]);
  const gradeData=gradeSnap.exists()?gradeSnap.data():{};
