@@ -126,6 +126,33 @@ async function submitAutoGradedExam(request,env){
  return {attemptId,score,maxScore,percentage,correctCount,questionCount:questions.length,xpAwarded:attempt.xpAwarded};
 }
 
+
+function gameFsValue(v){if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return {nullValue:null};}
+function gameFsFields(obj){const fields={};for(const [k,v] of Object.entries(obj))if(v!==undefined)fields[k]=gameFsValue(v);return fields;}
+function gameRead(doc,key){const v=doc?.fields?.[key];if(!v)return 0;if("integerValue"in v)return Number(v.integerValue);if("doubleValue"in v)return v.doubleValue;if("stringValue"in v)return v.stringValue;return 0;}
+async function gameGet(path,token,env){return examServiceGet(path,token,env);}
+async function gamePatch(path,fields,token,env){const mask=Object.keys(fields).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");const response=await fetch("https://firestore.googleapis.com/v1/"+examDocName(env,path)+(mask?"?"+mask:""),{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:gameFsFields(fields)})});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error?.message||"تعذر حفظ نقاط الألعاب.");}return response.json();}
+async function awardGame(request,env){
+ const user=await authenticate(request,env);if(!user.emailVerified)throw new Error("أكد بريدك الإلكتروني قبل اللعب.");
+ const body=await request.json(),gameId=String(body.gameId||""),score=Number(body.score),seconds=Number(body.seconds),sessionId=String(body.sessionId||"");
+ const allowed=new Set(["2048","sudoku","mines","nonogram","block","memory","simon","difference","sliding","snake","xo","brick","tetris","match3","jigsaw","bubble","runner"]);
+ if(!allowed.has(gameId)||!Number.isFinite(score)||score<0||score>1000000||!Number.isInteger(seconds)||seconds<8||seconds>3600||!/^[A-Za-z0-9-]{20,50}$/.test(sessionId))throw new Error("بيانات الجولة غير صالحة.");
+ const student=await firestoreDoc("users/"+user.uid,user,env);if(!student)throw new Error("ملف الطالب غير موجود.");
+ const token=await examServiceToken(env),now=new Date(),day=now.toISOString().slice(0,10),week=(()=>{const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));const dayNo=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-dayNo);const start=new Date(Date.UTC(d.getUTCFullYear(),0,1));return d.getUTCFullYear()+"-W"+String(Math.ceil((((d-start)/86400000)+1)/7)).padStart(2,"0");})(),month=day.slice(0,7);
+ const profilePath="gameProfiles/"+user.uid,limitPath="gameDailyLimits/"+user.uid+"_"+day,transactionPath="gameTransactions/"+user.uid+"_"+sessionId;
+ const [profile,limitDoc,prior]=await Promise.all([gameGet(profilePath,token,env),gameGet(limitPath,token,env),gameGet(transactionPath,token,env)]);
+ if(prior)throw new Error("تم تسجيل هذه الجولة بالفعل.");
+ const raw=Math.max(1,Math.min(15,Math.floor(Math.log2(score+1)*2)));
+ const used=gameRead(limitDoc,gameId),awarded=Math.max(0,Math.min(raw,120-used));
+ const total=gameRead(profile,"gameXp")+awarded,level=Math.floor(Math.sqrt(total/100))+1;
+ const gamesPlayed=gameRead(profile,"gamesPlayed")+1,bestScore=Math.max(gameRead(profile,"bestScore"),Math.floor(score));
+ const displayName=str(student,"displayName")||user.name;
+ await gamePatch(profilePath,{uid:user.uid,displayName,gameXp:total,level,gamesPlayed,bestScore,weeklyGameXp:(gameRead(profile,"weekKey")===week?gameRead(profile,"weeklyGameXp"):0)+awarded,monthlyGameXp:(gameRead(profile,"monthKey")===month?gameRead(profile,"monthlyGameXp"):0)+awarded,weekKey:week,monthKey:month,lastPlayedAt:now.toISOString()},token,env);
+ await gamePatch(limitPath,{uid:user.uid,day,...{[gameId]:used+awarded}},token,env);
+ await gamePatch(transactionPath,{uid:user.uid,gameId,score:Math.floor(score),seconds,awarded,createdAt:now.toISOString()},token,env);
+ return {success:true,gameXp:total,level,gamesPlayed,bestScore,awarded,dailyRemaining:Math.max(0,120-used-awarded)};
+}
+
 async function handleApi(request,url,env,origin){
  const headers=cors(origin);
  if(!env.FIREBASE_API_KEY||!env.FIREBASE_PROJECT_ID)throw new Error("إعدادات Firebase غير مكتملة على Worker.");
@@ -134,6 +161,7 @@ async function handleApi(request,url,env,origin){
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(!allowedOrigin(origin))return json({error:"Origin not allowed"},403,headers);
  if(url.pathname==="/api/exams/submit"&&request.method==="POST"){const result=await submitAutoGradedExam(request,env);return json(result,200,headers);}
+ if(url.pathname==="/api/games/award"&&request.method==="POST"){const result=await awardGame(request,env);return json(result,200,headers);}
  if(url.pathname==="/api/live/create"&&request.method==="POST"){
   const user=await authenticate(request,env),body=await request.json();
   await activeTeacher(user.uid,user,env);
