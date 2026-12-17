@@ -178,9 +178,9 @@ async function exams(){
  const subjectItems=items.filter(x=>subjectKey(x)===selected);
  const subjectTitle=subjectItems[0]?.subjectTitle||selected;
  const backSubjects=el("a","btn btn-secondary exams-back-link","العودة إلى المواد");backSubjects.href="exams";root.append(backSubjects);
- const chapterDocs=await getDocs(query(collection(db,"chapters"),where("subjectId","==",selected),where("published","==",true)));
+ const chapterDocs=await getDocs(query(collection(db,"chapters"),where("published","==",true)));
  const groups=new Map();
- chapterDocs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.gradeId===gradeId).forEach(c=>groups.set(c.id,{key:c.id,title:c.title||"شابتر",items:[]}));
+ chapterDocs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.subjectId===selected&&c.gradeId===gradeId).forEach(c=>groups.set(c.id,{key:c.id,title:c.title||"شابتر",items:[]}));
  subjectItems.forEach(x=>{
   let key=x.chapterId||"";
   if(!key&&x.chapterTitle)key="legacy:"+x.chapterTitle;
@@ -199,7 +199,7 @@ async function exams(){
  const backChapters=el("a","btn btn-secondary exams-back-link","العودة إلى شباتر "+subjectTitle);backChapters.href="exams?subject="+encodeURIComponent(selected);root.append(backChapters);
  const chosen=groups.get(selectedChapter);
  if(!chosen)return empty("الشابتر غير موجود أو غير متاح لهذه المادة.");
- heading(chosen.title,"الاختبارات المتاحة في هذا الشابتر. النجاح من 60%، ويمكن إعادة المحاولة قبل النجاح.");
+ root.append(el("h2","exam-chapter-heading",chosen.title),el("p","muted","الاختبارات المتاحة في هذا الشابتر. النجاح من 60%، ويمكن إعادة المحاولة قبل النجاح."));
  const grid=el("section","platform-grid exams-list-grid");
  chosen.items.forEach(x=>{
   const passed=passedIds.has(x.id),meta=(x.questions||[]).length+" سؤال • "+(x.duration||30)+" دقيقة";
