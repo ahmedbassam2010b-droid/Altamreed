@@ -158,15 +158,44 @@ async function library(){
  render();
 }
 async function exams(){
- heading("بنك الاختبارات","اختبر معلوماتك وتابع نتائجك. الاختبارات المنشورة لصفك تظهر هنا.");
- const items=await rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId)));
- const grid=el("section","platform-grid");root.append(grid);
- items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).forEach(x=>{const c=card(x.title||"اختبار",x.description||"اختبر فهمك للمحتوى","exam?id="+encodeURIComponent(x.id),(x.questions||[]).length+" سؤال • "+(x.duration||30)+" دقيقة");c.classList.add("exam-card");grid.append(c);});
- if(!items.length)grid.append(el("p","platform-empty","لا توجد اختبارات منشورة لصفك حاليًا."));
+ const [items,attempts]=await Promise.all([
+  rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),
+  own("examAttempts")
+ ]);
+ const passedIds=new Set(attempts.filter(a=>Number(a.percentage)>=60||a.passed===true).map(a=>a.examId));
+ items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+ const subjectKey=x=>String(x.subjectId||x.subjectTitle||"غير مصنف");
+ const selected=params.get("subject");
+ heading("بنك الاختبارات",selected?"اختبارات المادة المحددة. النجاح من 60%، ويمكن إعادة المحاولة قبل النجاح.":"اختر المادة لعرض الاختبارات المتاحة فيها.");
+ if(!items.length)return empty("لا توجد اختبارات منشورة لصفك حاليًا.");
+ if(!selected){
+  const groups=new Map();
+  items.forEach(x=>{const key=subjectKey(x);if(!groups.has(key))groups.set(key,{key,title:x.subjectTitle||"مادة دراسية",count:0,passed:0});const g=groups.get(key);g.count++;if(passedIds.has(x.id))g.passed++;});
+  const grid=el("section","platform-grid exams-subject-grid");
+  [...groups.values()].forEach(g=>{const c=card(g.title,"الاختبارات المتاحة لمادة "+g.title,"exams?subject="+encodeURIComponent(g.key),g.count+" اختبار • "+g.passed+" تم اجتيازه");c.classList.add("exam-subject-card");grid.append(c);});
+  root.append(grid);return;
+ }
+ const matching=items.filter(x=>subjectKey(x)===selected);
+ const subjectTitle=matching[0]?.subjectTitle||selected;
+ const back=el("a","btn btn-secondary exams-back-link","العودة إلى المواد");back.href="exams";root.append(back);
+ const grid=el("section","platform-grid exams-list-grid");
+ matching.forEach(x=>{
+  const passed=passedIds.has(x.id),meta=(x.questions||[]).length+" سؤال • "+(x.duration||30)+" دقيقة";
+  const c=card(x.title||"اختبار",x.description||"اختبر فهمك للمحتوى",passed?"#":"exam?id="+encodeURIComponent(x.id),meta);
+  c.classList.add("exam-card",passed?"is-passed":"is-available");
+  if(passed){c.classList.add("is-locked");c.setAttribute("aria-disabled","true");c.removeAttribute("href");c.append(el("span","exam-lock-icon","🔒"),el("strong","exam-passed-label","تم اجتياز الاختبار بنجاح"));}
+  else{const last=attempts.filter(a=>a.examId===x.id).sort((a,b)=>(b.submittedAt?.seconds||0)-(a.submittedAt?.seconds||0))[0];if(last)c.append(el("small","exam-retry-note","آخر نتيجة: "+Number(last.percentage||0)+"% — يمكنك إعادة المحاولة"));}
+  grid.append(c);
+ });
+ if(!matching.length)grid.append(el("p","platform-empty","لا توجد اختبارات منشورة لهذه المادة."));
+ root.append(grid);
 }
 async function exam(){
  const id=params.get("id");if(!id)return empty("لم يتم تحديد الاختبار.");
- const snap=await getDoc(doc(db,"exams",id));if(!snap.exists()||!snap.data().published||snap.data().gradeId!==gradeId)return empty("الاختبار غير متاح لصفك الدراسي.");
+ const [snap,passSnap,attempts]=await Promise.all([getDoc(doc(db,"exams",id)),getDoc(doc(db,"examPasses",id+"_"+user.uid)),own("examAttempts")]);
+ if(!snap.exists()||!snap.data().published||snap.data().gradeId!==gradeId)return empty("الاختبار غير متاح لصفك الدراسي.");
+ const previousPass=passSnap.exists()||attempts.some(a=>a.examId===id&&(a.passed===true||Number(a.percentage)>=60));
+ if(previousPass){heading("تم اجتياز الاختبار","لقد حققت درجة النجاح المطلوبة في هذا الاختبار.");const locked=el("section","platform-panel exam-locked-panel");locked.append(el("span","exam-lock-icon","🔒"),el("h2","","تم اجتياز الاختبار بنجاح"),el("p","muted","لا يمكن إعادة فتح هذا الاختبار بعد تحقيق 60% أو أكثر."),btn("العودة إلى اختبارات المادة",()=>location.href="exams?subject="+encodeURIComponent(snap.data().subjectId||snap.data().subjectTitle||""),"btn btn-secondary"));root.append(locked);return;}
  const ex=snap.data(),questions=ex.questions||[],duration=Math.max(1,Number(ex.duration)||30);
  heading(ex.title||"الاختبار","أجب قبل انتهاء الوقت؛ سيُصحح الاختبار تلقائيًا وتظهر نتيجتك فور التسليم.");
  const timerPanel=el("section","platform-panel exam-timer-panel");timerPanel.append(el("strong","","الوقت المتبقي"),el("span","exam-countdown",duration+":00"));root.append(timerPanel);
@@ -176,7 +205,18 @@ async function exam(){
  const finish=async auto=>{if(finished)return;if(!auto&&!form.reportValidity())return;if(!auto&&!confirm("هل تريد تسليم الاختبار وتصحيحه الآن؟"))return;finished=true;clearInterval(interval);submit.disabled=true;const answers=questions.map((q,index)=>{const value=new FormData(form).get("q"+index);return value===null?-1:Number(value);});try{const token=await auth.currentUser.getIdToken(),response=await fetch("https://api.bawabet-altamreed.com/api/exams/submit",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({examId:id,answers,duration,autoSubmitted:!!auto})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"تعذر تصحيح الاختبار.");sessionStorage.removeItem(timerKey);location.href="exam-result?id="+encodeURIComponent(data.attemptId);}catch(error){console.error(error);finished=false;submit.disabled=false;msg(error.message||"تعذر إرسال الاختبار. تحقق من اتصال الإنترنت وحاول مرة أخرى.");}};
  form.onsubmit=event=>{event.preventDefault();finish(false);};const tick=()=>{const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));timer.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");if(seconds===0)finish(true);};tick();interval=setInterval(tick,1000);
 }
-async function result(){const id=params.get("id");if(!id)return empty("لا توجد محاولة محددة.");const snap=await getDoc(doc(db,"examAttempts",id));if(!snap.exists()||snap.data().uid!==user.uid)return empty("المحاولة غير موجودة.");const d=snap.data();heading("نتيجة الاختبار",d.examTitle||"اختبار");const panel=el("section","platform-panel");if(d.status==="graded"||d.status==="reviewed"){panel.append(el("div","score-number",d.score+" / "+d.maxScore),el("h2","","تم تصحيح الاختبار تلقائيًا"),el("p","muted","النسبة: "+(d.percentage??0)+"%"),el("p","daily-challenge-reward","النقاط المكتسبة: "+(d.xpAwarded||0)+" XP"));if(d.xpAwarded===0)panel.append(el("p","muted","لم تصل إلى نسبة استحقاق مكافأة XP لهذا الاختبار، أو سبق حصولك على مكافأته."));}else panel.append(el("h2","","تم استلام المحاولة"),el("p","muted","جارٍ تجهيز النتيجة. أعد تحميل الصفحة بعد لحظات."));root.append(panel);}
+async function result(){
+ const id=params.get("id");if(!id)return empty("لا توجد محاولة محددة.");
+ const snap=await getDoc(doc(db,"examAttempts",id));if(!snap.exists()||snap.data().uid!==user.uid)return empty("المحاولة غير موجودة.");
+ const d=snap.data(),passed=d.passed===true||Number(d.percentage)>=60;heading("نتيجة الاختبار",d.examTitle||"اختبار");
+ const panel=el("section","platform-panel exam-result-panel");
+ if(d.status==="graded"||d.status==="reviewed"){
+  panel.append(el("div","score-number",d.score+" / "+d.maxScore),el("h2","",passed?"تم اجتياز الاختبار بنجاح 🎉":"لم تصل إلى درجة النجاح بعد"),el("p","muted","النسبة: "+(d.percentage??0)+"%"),el("p","muted","درجة النجاح المطلوبة: 60%"),el("p","daily-challenge-reward","النقاط المكتسبة: "+(d.xpAwarded||0)+" XP"));
+  if(passed){panel.append(el("div","exam-success-lock","🔒 تم قفل الاختبار بعد النجاح. لن تحتاج إلى إعادته."),btn("العودة إلى الاختبارات",()=>location.href="exams?subject="+encodeURIComponent(d.subjectId||""),"btn btn-secondary"));}
+  else{panel.append(el("p","muted","تقدر تراجع مذاكرتك وتحاول مرة تانية. لم يتم قفل الاختبار."),btn("إعادة المحاولة",()=>location.href="exam?id="+encodeURIComponent(d.examId),"btn btn-primary"));}
+ }else panel.append(el("h2","","تم استلام المحاولة"),el("p","muted","جارٍ تجهيز النتيجة. أعد تحميل الصفحة بعد لحظات."));
+ root.append(panel);
+}
 async function notifications(){heading("الإشعارات","تنبيهات الإدارة.");const a=await rows("notifications",query(collection(db,"notifications"),where("published","==",true)));a.forEach(x=>{const p=el("article","platform-panel");p.append(el("h3","",x.title),el("p","",x.body));root.append(p);});if(!a.length)empty("لا توجد إشعارات.");}
 async function community(){heading("مجتمع الطلاب","شارك سؤالًا أو معلومة تعليمية.");const f=el("form","platform-panel"),t=field("نص المشاركة","textarea"),b=el("button","btn btn-primary","نشر");b.type="submit";f.append(t.wrap,b);root.append(f);const list=el("section","platform-list");root.append(list);async function load(){list.replaceChildren();const a=await rows("communityPosts");a.sort((x,y)=>(y.createdAt?.seconds||0)-(x.createdAt?.seconds||0));a.forEach(x=>{const p=el("article","platform-panel");p.append(el("strong","",x.displayName||"طالب"),el("p","",x.body));list.append(p);});if(!a.length)list.append(el("p","platform-empty","لا توجد مشاركات."));}f.onsubmit=async e=>{e.preventDefault();const v=t.input.value.trim();if(v.length<3)return;await addDoc(collection(db,"communityPosts"),{uid:user.uid,displayName:user.displayName||"طالب",body:v,createdAt:serverTimestamp()});t.input.value="";load();};await load();}
 async function messages(){heading("الرسائل","إرسال رسالة إلى الإدارة.");const f=el("form","platform-panel"),s=field("العنوان"),b=field("الرسالة","textarea"),send=el("button","btn btn-primary","إرسال");send.type="submit";f.append(s.wrap,b.wrap,send);f.onsubmit=async e=>{e.preventDefault();await addDoc(collection(db,"messages"),{uid:user.uid,email:user.email||"",subject:s.input.value.trim(),body:b.input.value.trim(),status:"new",createdAt:serverTimestamp()});msg("تم إرسال الرسالة.");f.reset();};root.append(f);}
