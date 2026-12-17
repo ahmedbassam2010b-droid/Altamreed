@@ -494,3 +494,16 @@ body.student-menu-open{overflow:hidden}
 .library-coming-soon-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:13px;background:#dff4ef;font-size:22px}
 .library-coming-soon strong{font-weight:900}
 @media(max-width:520px){.library-coming-soon{align-items:flex-start;justify-content:flex-start;text-align:right;font-size:14px;padding:14px}.library-coming-soon-icon{flex-basis:36px;width:36px;height:36px}}
+
+/* Subject-based exam navigation and successful-attempt lock */
+.exams-subject-grid,.exams-list-grid{margin-top:1rem}
+.exam-subject-card{position:relative;min-height:150px;border:1px solid var(--border-color,#dce7ef)}
+.exam-subject-card:after{content:"عرض الاختبارات ←";display:block;margin-top:.85rem;font-weight:700;color:var(--primary,#176b91)}
+.exams-back-link{display:inline-flex;margin:0 0 1rem}
+.exam-card.is-locked{position:relative;pointer-events:none;opacity:.86;border:1px solid #b7c8d5;background:#f2f6f9}
+.exam-lock-icon{display:block;font-size:2.2rem;line-height:1.3;margin:.7rem 0 .25rem;text-align:center}
+.exam-passed-label{display:block;color:#167347;text-align:center;margin:.35rem 0}
+.exam-retry-note{display:block;margin-top:.55rem;color:#9a6412}
+.exam-locked-panel,.exam-result-panel{display:grid;gap:.75rem;text-align:center;justify-items:center;padding:1.4rem}
+.exam-locked-panel .exam-lock-icon{font-size:3.5rem}
+.exam-success-lock{padding:.8rem 1rem;border-radius:14px;background:#eef7f1;color:#17683e;font-weight:700}
