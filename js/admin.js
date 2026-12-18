@@ -103,7 +103,7 @@ async function deleteChapterCascade(chapterId,chapterData){
  const aliases=all.docs.filter(d=>normalize(d.data().title)===normalize(chapterData.title));
  const ids=new Set(aliases.map(d=>d.id));ids.add(chapterId);
  const exams=await getDocs(query(collection(db,"exams"),where("subjectId","==",chapterData.subjectId)));
- const related=exams.docs.filter(d=>ids.has(d.data().chapterId)||normalize(d.data().chapterTitle)===normalize(chapterData.title));
+ const related=exams.docs.filter(d=>ids.has(d.data().chapterId)||(d.data().gradeId===chapterData.gradeId&&normalize(d.data().chapterTitle)===normalize(chapterData.title)));
  const title=chapterData.title||"هذا الشابتر";
  if(!confirm("حذف الشابتر: "+title+"\nسيتم حذف "+ids.size+" سجل شابتر و"+related.length+" اختبارًا ومفاتيح إجاباتها.\\nستظل محاولات الطلاب ونتائجهم وسجلات XP محفوظة.\\nهل أنت متأكد؟"))return;
  const refs=[...aliases.map(d=>d.ref),...related.flatMap(d=>[d.ref,doc(db,"examAnswerKeys",d.id)])];
