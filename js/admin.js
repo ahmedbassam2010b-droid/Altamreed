@@ -161,7 +161,7 @@ function setupAdminNavigation(){
   {id:"overview",title:"نظرة عامة",icon:"⌂",match:()=>false},
   {id:"students",title:"الطلاب والحسابات",icon:"♙",match:t=>/إدارة حسابات الطلاب|رسائل الطلاب/.test(t)},
   {id:"library",title:"المكتبة التعليمية",icon:"▤",match:t=>/المكتبة|مورد للمكتبة/.test(t)},
-  {id:"exams",title:"الاختبارات والتصحيح",icon:"✓",match:t=>/اختبار|نتائج الاختبارات|إجابات التحديات/.test(t)},
+  {id:"exams",title:"الاختبارات والتصحيح",icon:"✓",match:t=>/اختبار|نتائج الاختبارات|إجابات التحديات|إدارة الشباتر/.test(t)},
   {id:"grades",title:"الصفوف الدراسية",icon:"▦",match:t=>/إدارة الصفوف/.test(t)},
   {id:"rewards",title:"النقاط والإنجازات",icon:"★",match:t=>/XP|الخبرة|المهام التعليمية|طلبات إنجاز|بطاقة مراجعة|بطاقات المراجعة/.test(t)},
   {id:"activities",title:"التحديات والمحاكاة",icon:"✦",match:t=>/التحدي اليومي|التحديات اليومية|سيناريو|محاولات المحاكاة/.test(t)},
@@ -190,6 +190,8 @@ function setupAdminNavigation(){
  const users=$("#usersList");if(users){const tools=document.createElement("div");tools.className="admin-user-tools";tools.innerHTML="<label for='adminStudentSearch'>ابحث عن طالب بالاسم أو البريد أو UID</label><input id='adminStudentSearch' type='search' placeholder='اكتب اسم الطالب أو البريد الإلكتروني...'><small>يمكنك إخفاء الطالب من المتصدرين أو إيقاف حسابه من بطاقة الطالب.</small>";users.before(tools);$("#adminStudentSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();users.querySelectorAll(".admin-item").forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q));});}
 }
 
+$("#chapterManagerGrade")?.addEventListener("change",async()=>{const s=$("#chapterManagerSubject");if(s)s.value="";await refreshChapterManager();});
+$("#chapterManagerSubject")?.addEventListener("change",refreshChapterManager);
 setupAdminNavigation();
 $("#adminLogout").onclick=async()=>{await signOut(auth);location.replace("admin-login");};$("#addQuestion").onclick=addQuestion;
 $("#gamificationTaskForm").onsubmit=async e=>{e.preventDefault();const gradeId=val("gamificationTaskGrade"),rewardXp=Number(val("gamificationTaskXp"));if(!gradesCache.some(g=>g.id===gradeId&&g.active!==false)||!Number.isInteger(rewardXp)||rewardXp<1||rewardXp>100)return report("اختر صفًا نشطًا وحدد مكافأة من 1 إلى 100 XP.","error");try{await addDoc(collection(db,"gamificationTasks"),{title:val("gamificationTaskTitle"),description:val("gamificationTaskDescription"),gradeId,rewardXp,published:checked("gamificationTaskPublished"),createdAt:serverTimestamp()});e.target.reset();report("تم حفظ المهمة التعليمية.","success");await refresh();}catch(x){failed(x);}};
