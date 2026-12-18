@@ -180,7 +180,7 @@ async function exams(){
  const backSubjects=el("a","btn btn-secondary exams-back-link","العودة إلى المواد");backSubjects.href="exams";root.append(backSubjects);
  const chapterDocs=await getDocs(query(collection(db,"chapters"),where("gradeId","==",gradeId),where("published","==",true)));
  const groups=new Map(),chapterAliases=new Map();
- const normalizeChapterTitle=title=>String(title||"").normalize("NFKC").trim().replace(/\\s+/g," ").toLocaleLowerCase("ar");
+ const normalizeChapterTitle=title=>String(title||"").normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("ar");
  const keyForChapter=(title,id)=>{const normalized=normalizeChapterTitle(title);return normalized?"title:"+normalized:(id?"id:"+id:"__unassigned");};
  chapterDocs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.subjectId===selected&&c.gradeId===gradeId).forEach(c=>{
   const key=keyForChapter(c.title,c.id);chapterAliases.set(c.id,key);
