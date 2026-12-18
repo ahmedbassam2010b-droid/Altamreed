@@ -1,7 +1,7 @@
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8",...headers}});
 const cors=(origin)=>({
  "access-control-allow-origin":origin,
- "access-control-allow-methods":"GET,POST,PUT,OPTIONS",
+ "access-control-allow-methods":"GET,POST,PUT,PATCH,DELETE,OPTIONS",
  "access-control-allow-headers":"authorization,content-type,range",
  "access-control-expose-headers":"content-length,content-range,accept-ranges,etag",
  "vary":"Origin"
@@ -93,7 +93,7 @@ function examFsFields(obj){const fields={};for(const [k,v] of Object.entries(obj
 function examFsRead(doc,key){const v=doc?.fields?.[key];if(!v)return null;if("stringValue"in v)return v.stringValue;if("integerValue"in v)return Number(v.integerValue);if("doubleValue"in v)return v.doubleValue;if("booleanValue"in v)return v.booleanValue;return null;}
 function examDocName(env,path){return "projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents/"+path;}
 function examPemBytes(pem){const clean=String(pem||"").replace(/\\n/g,"\n").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");const raw=atob(clean),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes;}
-async function examServiceToken(env){if(!env.FIREBASE_SERVICE_ACCOUNT_EMAIL||!env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY)throw new Error("خدمة التصحيح التلقائي لم تُفعّل بعد على الخادم.");const now=Math.floor(Date.now()/1000),enc=new TextEncoder(),encode=x=>b64url(enc.encode(JSON.stringify(x))),head=encode({alg:"RS256",typ:"JWT"}),claims=encode({iss:env.FIREBASE_SERVICE_ACCOUNT_EMAIL,scope:"https://www.googleapis.com/auth/datastore",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600}),unsigned=head+"."+claims,key=await crypto.subtle.importKey("pkcs8",examPemBytes(env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]),signature=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)),assertion=unsigned+"."+b64url(new Uint8Array(signature)),response=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:"grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion="+encodeURIComponent(assertion)}),data=await response.json().catch(()=>({}));if(!response.ok||!data.access_token)throw new Error("تعذر الاتصال الآمن بقاعدة بيانات التصحيح.");return data.access_token;}
+async function examServiceToken(env){if(!env.FIREBASE_SERVICE_ACCOUNT_EMAIL||!env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY)throw new Error("خدمة التصحيح التلقائي لم تُفعّل بعد على الخادم.");const now=Math.floor(Date.now()/1000),enc=new TextEncoder(),encode=x=>b64url(enc.encode(JSON.stringify(x))),head=encode({alg:"RS256",typ:"JWT"}),claims=encode({iss:env.FIREBASE_SERVICE_ACCOUNT_EMAIL,scope:"https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/cloud-platform",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600}),unsigned=head+"."+claims,key=await crypto.subtle.importKey("pkcs8",examPemBytes(env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]),signature=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)),assertion=unsigned+"."+b64url(new Uint8Array(signature)),response=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:"grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion="+encodeURIComponent(assertion)}),data=await response.json().catch(()=>({}));if(!response.ok||!data.access_token)throw new Error("تعذر الاتصال الآمن بقاعدة بيانات التصحيح.");return data.access_token;}
 async function examServiceGet(path,token,env){const response=await fetch("https://firestore.googleapis.com/v1/"+examDocName(env,path),{headers:{authorization:"Bearer "+token}});if(response.status===404)return null;if(!response.ok)throw new Error("تعذر قراءة بيانات الاختبار من قاعدة البيانات.");return response.json();}
 async function submitAutoGradedExam(request,env){
  const user=await authenticate(request,env);if(!user.emailVerified)throw new Error("أكد بريدك الإلكتروني قبل دخول الاختبار.");
@@ -160,7 +160,32 @@ async function handleApi(request,url,env,origin){
  if(url.pathname.startsWith("/api/files/")&&(!env.FILES||!env.DOWNLOAD_SIGNING_SECRET))throw new Error("إعداد تخزين R2 غير مكتمل على Worker.");
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(!allowedOrigin(origin))return json({error:"Origin not allowed"},403,headers);
- if(url.pathname==="/api/exams/submit"&&request.method==="POST"){const result=await submitAutoGradedExam(request,env);return json(result,200,headers);}
+ if(url.pathname==="/api/admin/student"&&(request.method==="POST"||request.method==="DELETE")){
+   const admin=await authenticate(request,env),adminDoc=await firestoreDoc("admins/"+admin.uid,admin,env);
+   if(!adminDoc||field(adminDoc,"active")?.booleanValue===false)throw new Error("هذه العملية متاحة لمدير نشط فقط.");
+   const body=request.method==="POST"?await request.json():{},targetUid=String(request.method==="DELETE"?url.searchParams.get("uid")||"":body.uid||"");
+   if(!/^[A-Za-z0-9_-]{10,150}$/.test(targetUid)||targetUid===admin.uid)throw new Error("معرّف الطالب غير صالح.");
+   const targetAdmin=await firestoreDoc("admins/"+targetUid,admin,env);
+   if(targetAdmin&&field(targetAdmin,"active")?.booleanValue!==false)throw new Error("لا يمكن تعديل أو حذف حساب مدير.");
+   const serviceToken=await examServiceToken(env),authUrl="https://identitytoolkit.googleapis.com/admin/v2/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+"/accounts/"+encodeURIComponent(targetUid);
+   if(request.method==="DELETE"){
+    const authResponse=await fetch(authUrl,{method:"DELETE",headers:{authorization:"Bearer "+serviceToken}});
+    if(!authResponse.ok&&authResponse.status!==404){const err=await authResponse.json().catch(()=>({}));throw new Error(err.error?.message||"تعذر حذف حساب الدخول. تحقق من صلاحية Firebase Authentication Admin لحساب الخدمة.");}
+    const userDelete=await fetch("https://firestore.googleapis.com/v1/"+examDocName(env,"users/"+targetUid),{method:"DELETE",headers:{authorization:"Bearer "+serviceToken}});
+    if(!userDelete.ok&&userDelete.status!==404)throw new Error("تعذر حذف ملف الطالب من Firestore.");
+    const profileUrl="https://firestore.googleapis.com/v1/"+examDocName(env,"publicProfiles/"+targetUid)+"?updateMask.fieldPaths=displayName&updateMask.fieldPaths=leaderboardHidden&updateMask.fieldPaths=deleted";
+    const profileResponse=await fetch(profileUrl,{method:"PATCH",headers:{authorization:"Bearer "+serviceToken,"content-type":"application/json"},body:JSON.stringify({fields:{displayName:{stringValue:"طالب محذوف"},leaderboardHidden:{booleanValue:true},deleted:{booleanValue:true}}})});
+    if(!profileResponse.ok&&profileResponse.status!==404)throw new Error("تعذر إخفاء ملف الطالب من المتصدرين.");
+    return json({success:true,historyPreserved:true},200,headers);
+   }
+   const email=String(body.email||"").trim().toLowerCase(),displayName=String(body.displayName||"").trim();
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||displayName.length<2||displayName.length>100)throw new Error("الاسم أو البريد الإلكتروني غير صالح.");
+   const authResponse=await fetch(authUrl,{method:"PATCH",headers:{authorization:"Bearer "+serviceToken,"content-type":"application/json"},body:JSON.stringify({email,displayName})});
+   const authData=await authResponse.json().catch(()=>({}));
+   if(!authResponse.ok)throw new Error(authData.error?.message||"تعذر تحديث البريد الإلكتروني في Firebase Authentication.");
+   return json({success:true,email,displayName},200,headers);
+  }
+  if(url.pathname==="/api/exams/submit"&&request.method==="POST"){const result=await submitAutoGradedExam(request,env);return json(result,200,headers);}
  if(url.pathname==="/api/games/award"&&request.method==="POST"){const result=await awardGame(request,env);return json(result,200,headers);}
  if(url.pathname==="/api/live/create"&&request.method==="POST"){
   const user=await authenticate(request,env),body=await request.json();
