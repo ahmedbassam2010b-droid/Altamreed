@@ -127,7 +127,7 @@ async function submitAutoGradedExam(request,env){
 }
 
 
-function gameFsValue(v){if(Array.isArray(v))return {arrayValue:{values:v.map(item=>typeof item==="number"?{integerValue:String(item)}:{stringValue:String(item)})}};if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return {nullValue:null};}
+function gameFsValue(v){if(v&&typeof v==="object"&&!Array.isArray(v)&&("mapValue"in v||"arrayValue"in v||"integerValue"in v||"doubleValue"in v||"stringValue"in v||"booleanValue"in v||"nullValue"in v))return v;if(Array.isArray(v))return {arrayValue:{values:v.map(gameFsValue)}};if(v&&typeof v==="object")return {mapValue:{fields:gameFsFields(v)}};if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return {nullValue:null};}
 function gameFsFields(obj){const fields={};for(const [k,v] of Object.entries(obj))if(v!==undefined)fields[k]=gameFsValue(v);return fields;}
 function gameRead(doc,key){const v=doc?.fields?.[key];if(!v)return 0;if("integerValue"in v)return Number(v.integerValue);if("doubleValue"in v)return v.doubleValue;if("stringValue"in v)return v.stringValue;return 0;}
 async function gameGet(path,token,env){return examServiceGet(path,token,env);}
@@ -145,12 +145,12 @@ async function awardGame(request,env){
  const raw=Math.max(1,Math.min(15,Math.floor(Math.log2(score+1)*2)));
  const used=gameRead(limitDoc,gameId),usedTotal=gameRead(limitDoc,"totalAwarded"),awarded=Math.max(0,Math.min(raw,120-used,300-usedTotal));
  const total=gameRead(profile,"gameXp")+awarded,level=Math.floor(Math.sqrt(total/100))+1;
- const gamesPlayed=gameRead(profile,"gamesPlayed")+1,bestScore=Math.max(gameRead(profile,"bestScore"),Math.floor(score));
+ const gamesPlayed=gameRead(profile,"gamesPlayed")+1,bestScore=Math.max(gameRead(profile,"bestScore"),Math.floor(score)),perGameBest={...(field(profile,"bestScores")?.mapValue?.fields||{})};const previousGameBest=Number(perGameBest[gameId]?.integerValue||perGameBest[gameId]?.doubleValue||0);perGameBest[gameId]={integerValue:String(Math.max(previousGameBest,Math.floor(score)))};
  const displayName=str(student,"displayName")||user.name;const achievements=[];if(gamesPlayed>=1)achievements.push("أول جولة");if(gamesPlayed>=10)achievements.push("عاشق الألعاب");if(gamesPlayed>=50)achievements.push("لاعب محترف");if(total>=100)achievements.push("جامع النقاط");if(total>=500)achievements.push("نجم الألعاب");
- await gamePatch(profilePath,{uid:user.uid,displayName,gameXp:total,level,gamesPlayed,bestScore,achievements,weeklyGameXp:(gameRead(profile,"weekKey")===week?gameRead(profile,"weeklyGameXp"):0)+awarded,monthlyGameXp:(gameRead(profile,"monthKey")===month?gameRead(profile,"monthlyGameXp"):0)+awarded,weekKey:week,monthKey:month,lastPlayedAt:now.toISOString()},token,env);
+ await gamePatch(profilePath,{uid:user.uid,displayName,gameXp:total,level,gamesPlayed,bestScore,bestScores:{mapValue:{fields:perGameBest}},achievements,weeklyGameXp:(gameRead(profile,"weekKey")===week?gameRead(profile,"weeklyGameXp"):0)+awarded,monthlyGameXp:(gameRead(profile,"monthKey")===month?gameRead(profile,"monthlyGameXp"):0)+awarded,weekKey:week,monthKey:month,lastPlayedAt:now.toISOString()},token,env);
  await gamePatch(limitPath,{uid:user.uid,day,totalAwarded:usedTotal+awarded,...{[gameId]:used+awarded}},token,env);
  await gamePatch(transactionPath,{uid:user.uid,gameId,score:Math.floor(score),seconds,awarded,createdAt:now.toISOString()},token,env);
- return {success:true,gameXp:total,level,gamesPlayed,bestScore,awarded,dailyRemaining:Math.max(0,120-used-awarded)};
+ return {success:true,gameXp:total,level,gamesPlayed,bestScore,gameBestScore:Math.max(previousGameBest,Math.floor(score)),bestScores:Object.fromEntries(Object.entries(perGameBest).map(([k,v])=>[k,Number(v.integerValue||v.doubleValue||0)])),awarded,dailyRemaining:Math.max(0,120-used-awarded)};
 }
 
 async function handleApi(request,url,env,origin){
