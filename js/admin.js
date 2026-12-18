@@ -103,7 +103,7 @@ async function deleteChapterCascade(chapterId,chapterData){
  const aliases=all.docs.filter(d=>normalize(d.data().title)===normalize(chapterData.title));
  const ids=new Set(aliases.map(d=>d.id));ids.add(chapterId);
  const exams=await getDocs(query(collection(db,"exams"),where("subjectId","==",chapterData.subjectId)));
- const related=exams.docs.filter(d=>ids.has(d.data().chapterId)||normalize(d.data().chapterTitle)===normalize(chapterData.title));
+ const related=exams.docs.filter(d=>ids.has(d.data().chapterId)||(d.data().gradeId===chapterData.gradeId&&normalize(d.data().chapterTitle)===normalize(chapterData.title)));
  const title=chapterData.title||"هذا الشابتر";
  if(!confirm("حذف الشابتر: "+title+"\nسيتم حذف "+ids.size+" سجل شابتر و"+related.length+" اختبارًا ومفاتيح إجاباتها.\\nستظل محاولات الطلاب ونتائجهم وسجلات XP محفوظة.\\nهل أنت متأكد؟"))return;
  const refs=[...aliases.map(d=>d.ref),...related.flatMap(d=>[d.ref,doc(db,"examAnswerKeys",d.id)])];
@@ -162,7 +162,8 @@ function setupAdminNavigation(){
   {id:"overview",title:"نظرة عامة",icon:"⌂",match:()=>false},
   {id:"students",title:"الطلاب والحسابات",icon:"♙",match:t=>/إدارة حسابات الطلاب|رسائل الطلاب/.test(t)},
   {id:"library",title:"المكتبة التعليمية",icon:"▤",match:t=>/المكتبة|مورد للمكتبة/.test(t)},
-  {id:"exams",title:"الاختبارات والتصحيح",icon:"✓",match:t=>/اختبار|نتائج الاختبارات|إجابات التحديات|إدارة الشباتر/.test(t)},
+  {id:"chapters",title:"إدارة الشباتر",icon:"▧",match:t=>/^إدارة الشباتر$/.test(t)},
+  {id:"exams",title:"الاختبارات والتصحيح",icon:"✓",match:t=>/اختبار|نتائج الاختبارات|إجابات التحديات/.test(t)},
   {id:"grades",title:"الصفوف الدراسية",icon:"▦",match:t=>/إدارة الصفوف/.test(t)},
   {id:"rewards",title:"النقاط والإنجازات",icon:"★",match:t=>/XP|الخبرة|المهام التعليمية|طلبات إنجاز|بطاقة مراجعة|بطاقات المراجعة/.test(t)},
   {id:"activities",title:"التحديات والمحاكاة",icon:"✦",match:t=>/التحدي اليومي|التحديات اليومية|سيناريو|محاولات المحاكاة/.test(t)},
