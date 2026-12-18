@@ -179,25 +179,31 @@ async function exams(){
  const subjectTitle=subjectItems[0]?.subjectTitle||selected;
  const backSubjects=el("a","btn btn-secondary exams-back-link","العودة إلى المواد");backSubjects.href="exams";root.append(backSubjects);
  const chapterDocs=await getDocs(query(collection(db,"chapters"),where("gradeId","==",gradeId),where("published","==",true)));
- const groups=new Map();
- chapterDocs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.subjectId===selected&&c.gradeId===gradeId).forEach(c=>groups.set(c.id,{key:c.id,title:c.title||"شابتر",items:[]}));
+ const groups=new Map(),chapterAliases=new Map();
+ const normalizeChapterTitle=title=>String(title||"").normalize("NFKC").trim().replace(/\\s+/g," ").toLocaleLowerCase("ar");
+ const keyForChapter=(title,id)=>{const normalized=normalizeChapterTitle(title);return normalized?"title:"+normalized:(id?"id:"+id:"__unassigned");};
+ chapterDocs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.subjectId===selected&&c.gradeId===gradeId).forEach(c=>{
+  const key=keyForChapter(c.title,c.id);chapterAliases.set(c.id,key);
+  if(!groups.has(key))groups.set(key,{key,title:c.title||"شابتر",order:Number(c.order)||9999,items:[]});
+  else if(Number(c.order)>0)groups.get(key).order=Math.min(groups.get(key).order,Number(c.order));
+ });
  subjectItems.forEach(x=>{
-  let key=x.chapterId||"";
-  if(!key&&x.chapterTitle)key="legacy:"+x.chapterTitle;
-  if(!key)key="__unassigned";
-  const title=x.chapterTitle||(key==="__unassigned"?"اختبارات عامة": "شابتر");
-  if(!groups.has(key))groups.set(key,{key,title,items:[]});
+  const key=keyForChapter(x.chapterTitle,x.chapterId);
+  const title=x.chapterTitle||(key==="__unassigned"?"اختبارات عامة":"شابتر");
+  if(!groups.has(key))groups.set(key,{key,title,order:9999,items:[]});
   groups.get(key).items.push(x);
+  if(x.chapterId)chapterAliases.set(x.chapterId,key);
  });
  if(!selectedChapter){
   const chapterGrid=el("section","platform-grid exams-subject-grid");
-  const ordered=[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"ar"));
+  const ordered=[...groups.values()].sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,"ar"));
   ordered.forEach(g=>{const passed=g.items.filter(x=>passedIds.has(x.id)).length;const c=card(g.title,"اختبارات الشابتر "+g.title,"exams?subject="+encodeURIComponent(selected)+"&chapter="+encodeURIComponent(g.key),g.items.length?g.items.length+" اختبار • "+passed+" تم اجتيازه":"لا توجد اختبارات منشورة بعد");c.classList.add("exam-subject-card","exam-chapter-card");chapterGrid.append(c);});
   if(!ordered.length)chapterGrid.append(el("p","platform-empty","لم تتم إضافة شباتر لهذه المادة بعد. يمكن للأدمن إضافتها من لوحة الإدارة."));
   root.append(chapterGrid);return;
  }
  const backChapters=el("a","btn btn-secondary exams-back-link","العودة إلى شباتر "+subjectTitle);backChapters.href="exams?subject="+encodeURIComponent(selected);root.append(backChapters);
- const chosen=groups.get(selectedChapter);
+ const resolvedChapter=groups.has(selectedChapter)?selectedChapter:(chapterAliases.get(selectedChapter)||"");
+ const chosen=groups.get(resolvedChapter);
  if(!chosen)return empty("الشابتر غير موجود أو غير متاح لهذه المادة.");
  root.append(el("h2","exam-chapter-heading",chosen.title),el("p","muted","الاختبارات المتاحة في هذا الشابتر. النجاح من 60%، ويمكن إعادة المحاولة قبل النجاح."));
  const grid=el("section","platform-grid exams-list-grid");
