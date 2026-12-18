@@ -180,7 +180,7 @@ async function handleApi(request,url,env,origin){
    }
    const email=String(body.email||"").trim().toLowerCase(),displayName=String(body.displayName||"").trim();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||displayName.length<2||displayName.length>100)throw new Error("الاسم أو البريد الإلكتروني غير صالح.");
-   const authResponse=await fetch(authUrl,{method:"PATCH",headers:{authorization:"Bearer "+serviceToken,"content-type":"application/json"},body:JSON.stringify({email,displayName})});
+   const authResponse=await fetch(authUrl,{method:"PATCH",headers:{authorization:"Bearer "+serviceToken,"content-type":"application/json"},body:JSON.stringify({email,displayName,disabled:body.disabled===true})});
    const authData=await authResponse.json().catch(()=>({}));
    if(!authResponse.ok)throw new Error(authData.error?.message||"تعذر تحديث البريد الإلكتروني في Firebase Authentication.");
    return json({success:true,email,displayName},200,headers);
