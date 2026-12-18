@@ -99,13 +99,13 @@ else {openStudentEditor(d.id,data);return;}
 report("تم حفظ التعديلات.","success");await refresh();}catch(e){failed(e);}};r.append(edit);}if(name!=="xpTransactions"){const b=el("button","btn btn-danger",name==="users"?"حذف الطالب":"حذف");b.onclick=async()=>{try{if(name==="chapters"){await deleteChapterCascade(d.id,data);return;}if(name==="users"){if(!confirm("سيتم حذف حساب تسجيل الدخول وملف الطالب وإخفاء ملفه العام. ستظل محاولات ونتائج الاختبارات وسجلات XP محفوظة كسجلات تاريخية. لا يمكن التراجع عن حذف الحساب. هل تريد المتابعة؟"))return;const token=await auth.currentUser.getIdToken(),response=await fetch("https://api.bawabet-altamreed.com/api/admin/student?uid="+encodeURIComponent(d.id),{method:"DELETE",headers:{authorization:"Bearer "+token}}),result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"تعذر حذف حساب الطالب.");report("تم حذف حساب الطالب مع الاحتفاظ بمحاولاته ونتائجه وسجلات XP.", "success");await refresh();return;}if(!confirm("تأكيد الحذف؟"))return;await deleteDoc(doc(db,name,d.id));r.remove();}catch(e){console.error(e);report(e.message||"تعذر تنفيذ الحذف.","error");}};r.append(b);}box.append(r);});}
 async function deleteChapterCascade(chapterId,chapterData){
  const all=await getDocs(query(collection(db,"chapters"),where("subjectId","==",chapterData.subjectId),where("gradeId","==",chapterData.gradeId)));
- const normalize=t=>String(t||"").normalize("NFKC").trim().replace(/\\s+/g," ").toLocaleLowerCase("ar");
+ const normalize=t=>String(t||"").normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("ar");
  const aliases=all.docs.filter(d=>normalize(d.data().title)===normalize(chapterData.title));
  const ids=new Set(aliases.map(d=>d.id));ids.add(chapterId);
  const exams=await getDocs(query(collection(db,"exams"),where("subjectId","==",chapterData.subjectId)));
  const related=exams.docs.filter(d=>ids.has(d.data().chapterId)||normalize(d.data().chapterTitle)===normalize(chapterData.title));
  const title=chapterData.title||"هذا الشابتر";
- if(!confirm("حذف الشابتر: "+title+"\\nسيتم حذف "+ids.size+" سجل شابتر و"+related.length+" اختبارًا ومفاتيح إجاباتها.\\nستظل محاولات الطلاب ونتائجهم وسجلات XP محفوظة.\\nهل أنت متأكد؟"))return;
+ if(!confirm("حذف الشابتر: "+title+"\nسيتم حذف "+ids.size+" سجل شابتر و"+related.length+" اختبارًا ومفاتيح إجاباتها.\\nستظل محاولات الطلاب ونتائجهم وسجلات XP محفوظة.\\nهل أنت متأكد؟"))return;
  const refs=[...aliases.map(d=>d.ref),...related.flatMap(d=>[d.ref,doc(db,"examAnswerKeys",d.id)])];
  await batchDeleteRefs(refs);
  report("تم حذف الشابتر «"+title+"» وكل سجلاته واختباراته ومفاتيحها. السجلات التاريخية محفوظة.","success");await refresh();
@@ -118,7 +118,7 @@ async function refreshChapterManager(){
  subject.replaceChildren(new Option("اختر المادة",""));subjects.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.gradeId===grade.value).forEach(x=>subject.add(new Option(x.title||"مادة",x.id)));if(selectedSubject)subject.value=selectedSubject;
  box.replaceChildren();if(!grade.value||!subject.value){box.append(el("p","muted","اختر الصف والمادة لعرض الشباتر."));return;}
  const snap=await getDocs(query(collection(db,"chapters"),where("gradeId","==",grade.value),where("subjectId","==",subject.value)));
- const groups=new Map(),norm=t=>String(t||"").normalize("NFKC").trim().replace(/\\s+/g," ").toLocaleLowerCase("ar");
+ const groups=new Map(),norm=t=>String(t||"").normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("ar");
  snap.docs.forEach(d=>{const key=norm(d.data().title)||d.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d);});
  if(!groups.size){box.append(el("p","muted","لا توجد شباتر مسجلة لهذه المادة."));return;}
  [...groups.values()].sort((a,b)=>(Number(a[0].data().order)||999)-(Number(b[0].data().order)||999)).forEach(items=>{
