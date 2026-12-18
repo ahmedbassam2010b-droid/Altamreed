@@ -40,7 +40,7 @@ async function openStudentEditor(uid,data){
  grade.add(new Option("اختر الصف",""));gradesCache.filter(g=>g.active!==false).forEach(g=>grade.add(new Option(g.name,g.id)));grade.value=data.gradeId||"";
  state.add(new Option("نشط","active"));state.add(new Option("موقوف","suspended"));state.value=data.status==="suspended"?"suspended":"active";
  const protectedKeys=new Set(["uid","displayName","email","gradeId","gradeName","status","createdAt","updatedAt","statusChangedAt","suspensionReason"]);
- const other={};Object.entries(data).forEach(([k,v])=>{if(!protectedKeys.has(k)&&typeof v!=="object"&&v!==undefined)other[k]=v;});
+ const other={};Object.entries(data).forEach(([k,v])=>{if(protectedKeys.has(k)||v===undefined||typeof v==="function")return;if(v&&typeof v==="object"&&typeof v.toDate==="function")return;try{other[k]=JSON.parse(JSON.stringify(v));}catch{}});
  extra.value=JSON.stringify(other,null,2);extra.rows=9;
  const field=(label,input)=>{const wrap=el("label","",label);wrap.append(input);form.append(wrap);};
  form.append(title,msg);field("اسم الطالب",name);field("البريد الإلكتروني",email);field("الصف الدراسي",grade);field("حالة الحساب",state);field("بيانات إضافية (JSON)",extra);
