@@ -117,7 +117,8 @@ async function profile(){
   // All streak displays use the same verified academic activity calculation.
   const activityStreak=streakDays;
   const bestStreak=getBestVerifiedStreak(verifiedActivityRows({transactions,attempts,challenges:challengeResponses,submissions:taskSubmissions,studyTasks:tasks}));
-  const approvedChallenges=challengeResponses.filter(x=>x.status==="reviewed"&&x.isCorrect===true).length;\n  const excellentExams=gradedAttempts.filter(x=>Number(x.percentage)>=90).length;
+  const approvedChallenges=challengeResponses.filter(x=>x.status==="reviewed"&&x.isCorrect===true).length;
+  const excellentExams=gradedAttempts.filter(x=>Number(x.percentage)>=90).length;
   const achievementDefinitions=[
     {id:"exam-excellence",title:"متفوق",icon:"🏅",desc:"اختبارات معتمدة بنتيجة 90% أو أكثر",value:excellentExams,unit:"اختبار",levels:[1,3,6,12]},
     {id:"exam-journey",title:"نجم الاختبارات",icon:"🌟",desc:"اختبارات إلكترونية تم أداؤها",value:attempts.length,unit:"اختبار",levels:[1,3,6,15]},
