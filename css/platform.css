@@ -507,3 +507,5 @@ body.student-menu-open{overflow:hidden}
 .exam-locked-panel,.exam-result-panel{display:grid;gap:.75rem;text-align:center;justify-items:center;padding:1.4rem}
 .exam-locked-panel .exam-lock-icon{font-size:3.5rem}
 .exam-success-lock{padding:.8rem 1rem;border-radius:14px;background:#eef7f1;color:#17683e;font-weight:700}
+
+.ba-video-share-btn{margin-top:16px;min-height:48px;box-shadow:0 10px 28px rgba(17,117,150,.2)}
