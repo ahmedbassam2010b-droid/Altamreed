@@ -112,12 +112,12 @@ async function profile(){
   const account=el("p","student-profile-note","تاريخ إنشاء الحساب: "+(user.metadata?.creationTime?new Date(user.metadata.creationTime).toLocaleDateString("ar-EG"):"غير متاح"));details.append(account);
   const achievements=el("article","platform-panel student-profile-panel");achievements.append(el("div","student-profile-section-title", "أوسمة نظام XP الحالي"));const badgeGrid=el("div","student-profile-badges");BADGES.forEach(b=>{const unlocked=b.test(context),item=el("div","student-profile-badge"+(unlocked?"":" is-locked"));item.append(el("span","",unlocked?b.icon:"🔒"),el("strong","",b.title),el("small","",b.description));badgeGrid.append(item);});achievements.append(badgeGrid);columns.append(details,achievements);root.append(columns);
   // All streak displays use the same verified academic activity calculation.
-  const challengeStreak=streakDays;
+  const activityStreak=streakDays;
   const approvedChallenges=challengeResponses.filter(x=>x.status==="reviewed"&&x.isCorrect===true).length;\n  const excellentExams=gradedAttempts.filter(x=>Number(x.percentage)>=90).length;
   const achievementDefinitions=[
     {id:"exam-excellence",title:"متفوق",icon:"🏅",desc:"اختبارات معتمدة بنتيجة 90% أو أكثر",value:excellentExams,unit:"اختبار",levels:[1,3,6,12]},
     {id:"exam-journey",title:"نجم الاختبارات",icon:"🌟",desc:"اختبارات إلكترونية تم أداؤها",value:attempts.length,unit:"اختبار",levels:[1,3,6,15]},
-    {id:"daily-fire",title:"شعلة التحدي",icon:"🔥",desc:"أيام متتالية من النشاط التعليمي المعتمد",value:challengeStreak,unit:"يوم",levels:[3,7,14,30]},
+    {id:"daily-fire",title:"شعلة الاستمرارية",icon:"🔥",desc:"أيام متتالية من النشاط التعليمي المعتمد",value:activityStreak,unit:"يوم",levels:[3,7,14,30]},
     {id:"study-focus",title:"صانع الإنجاز",icon:"📚",desc:"مهام مذاكرة أكملتها بنفسك",value:completedTasks,unit:"مهمة",levels:[5,15,30,60]},
     {id:"library-explorer",title:"رحالة المعرفة",icon:"🗂️",desc:"ملفات أو دروس حفظتها للرجوع إليها",value:bookmarksList.length,unit:"عنصر",levels:[5,15,30,60]},
     {id:"challenge-master",title:"بطل التحديات",icon:"⚡",desc:"تحديات يومية صحيحة بعد مراجعتها",value:approvedChallenges,unit:"تحدٍ",levels:[1,5,15,30]}
