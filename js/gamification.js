@@ -137,3 +137,26 @@ export function getVerifiedStreak(transactions = [], timeZone = "Africa/Cairo") 
   }
   return streak;
 }
+
+
+// All-time best streak from the same verified learning activity records.
+export function getBestVerifiedStreak(transactions = [], timeZone = "Africa/Cairo") {
+  const dateKey = value => {
+    const date = value?.toDate ? value.toDate() : (typeof value === "string" || typeof value === "number" ? new Date(value) : null);
+    if (!date || Number.isNaN(date.getTime())) return null;
+    const parts = new Intl.DateTimeFormat("en", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+    const part = type => parts.find(item => item.type === type)?.value || "00";
+    return part("year") + "-" + part("month") + "-" + part("day");
+  };
+  const days = [...new Set(transactions.filter(item => ["exam", "challenge", "task", "study", "chapter", "subject", "simulation"].includes(item.sourceType)).map(item => dateKey(item.createdAt)).filter(Boolean))].sort();
+  let best = 0, run = 0, previous = null;
+  for (const day of days) {
+    const current = new Date(day + "T00:00:00Z");
+    const expected = previous ? new Date(previous + "T00:00:00Z") : null;
+    if (expected) expected.setUTCDate(expected.getUTCDate() + 1);
+    run = expected && current.getTime() === expected.getTime() ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = day;
+  }
+  return best;
+}
