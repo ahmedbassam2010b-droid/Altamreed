@@ -52,7 +52,7 @@ export const LEVELS = [
 ];
 
 export const BADGES = [
-  { id: "first_exam", title: "أول اختبار", description: "الحصول على أول مكافأة من اختبار معتمد", icon: "📝", test: ({ examCount }) => examCount >= 1 },
+  { id: "first_exam", title: "أول اختبار", description: "إكمال أول اختبار تم تصحيحه واعتماد نتيجته", icon: "📝", test: ({ examCount }) => examCount >= 1 },
   { id: "perfect_exam", title: "العقل المتميز", description: "تحقيق 100% في اختبار معتمد", icon: "🧠", test: ({ perfectExam }) => perfectExam },
   { id: "challenge_10", title: "بطل التحديات", description: "حل 10 تحديات يومية صحيحة ومعتمدة", icon: "🏆", test: ({ challengeCount }) => challengeCount >= 10 },
   { id: "streak_7", title: "المثابر", description: "7 أيام متتالية من النشاط التعليمي المعتمد", icon: "🔥", test: ({ streakDays }) => streakDays >= 7 },
@@ -120,7 +120,7 @@ export function getVerifiedStreak(transactions = [], timeZone = "Africa/Cairo") 
     const part = type => parts.find(item => item.type === type)?.value || "00";
     return part("year") + "-" + part("month") + "-" + part("day");
   };
-  const verified = transactions.map(item => ({ item, date: item.createdAt?.toDate ? item.createdAt.toDate() : (typeof item.createdAt === "string" || typeof item.createdAt === "number" ? new Date(item.createdAt) : null) })).filter(x => ["exam", "challenge", "task", "manual", "study", "chapter", "subject"].includes(x.item.sourceType) && x.date && !Number.isNaN(x.date.getTime()));
+  const verified = transactions.map(item => ({ item, date: item.createdAt?.toDate ? item.createdAt.toDate() : (typeof item.createdAt === "string" || typeof item.createdAt === "number" ? new Date(item.createdAt) : null) })).filter(x => ["exam", "challenge", "task", "study", "chapter", "subject", "simulation"].includes(x.item.sourceType) && x.date && !Number.isNaN(x.date.getTime()));
   const days = [...new Set(verified.map(x => dateKey(x.date)))].sort().reverse();
   if (!days.length) return 0;
   const today = dateKey(new Date());
