@@ -24,7 +24,7 @@ function verifiedActivityRows({transactions=[],attempts=[],challenges=[],submiss
  add(attempts.filter(x=>["graded","reviewed"].includes(x.status)),"exam",x=>x.reviewedAt||x.submittedAt||x.createdAt);
  add(challenges.filter(x=>x.status==="reviewed"&&x.isCorrect===true),"challenge",x=>x.reviewedAt||x.submittedAt);
  add(submissions.filter(x=>x.status==="approved"),"task",x=>x.reviewedAt||x.submittedAt);
- add(studyTasks.filter(x=>x.done===true&&x.updatedAt),"study",x=>x.updatedAt);
+ // Self-marked planner tasks are intentionally excluded from verified streaks.
  return events;
 }
 let programmaticIndexPromise=null;
