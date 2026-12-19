@@ -1,8 +1,8 @@
 /* Bawabet Al Tamreed Platform PWA v3 — main nursing platform only.
    Academy pages and teacher-academy assets remain available to administrators,
    but are intentionally outside the student app's offline package. */
-const CACHE_NAME = "bawabet-platform-v10";
-const RUNTIME_CACHE = "bawabet-runtime-v10";
+const CACHE_NAME = "bawabet-platform-v11";
+const RUNTIME_CACHE = "bawabet-runtime-v11";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
@@ -74,6 +74,7 @@ const PRECACHE_URLS = [
   "/js/navigation.js",
   "/js/pdf-viewer.js",
   "/js/platform.js",
+  "/js/achievement-video.js",
   "/js/pwa.js",
   "/js/register.js",
   "/js/site-footer.js",
