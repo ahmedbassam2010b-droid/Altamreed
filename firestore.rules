@@ -252,6 +252,8 @@ service cloud.firestore {
      &&request.resource.data.uid==request.auth.uid
      &&request.resource.data.lessonId is string
      &&progressId==request.auth.uid+"_"+request.resource.data.lessonId
+     &&exists(/databases/$(database)/documents/deutschLessons/$(request.resource.data.lessonId))
+     &&get(/databases/$(database)/documents/deutschLessons/$(request.resource.data.lessonId)).data.get("published",false)==true
      &&request.resource.data.completed is bool
      &&request.resource.data.keys().hasOnly(["uid","lessonId","track","level","completed","completedAt"]);
    allow delete:if isAdmin();
