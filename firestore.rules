@@ -241,6 +241,21 @@ service cloud.firestore {
   match /gameDailyLimits/{id}{
    allow read,write:if false;
   }
+  // Bawabet Deutsch: isolated learning content and per-user progress.
+  match /deutschLessons/{lessonId}{
+   allow read:if isAdmin()||resource.data.get("published",false)==true;
+   allow create,update,delete:if isAdmin();
+  }
+  match /deutschProgress/{progressId}{
+   allow read:if isAdmin()||(signedIn()&&resource.data.uid==request.auth.uid);
+   allow create,update:if signedIn()
+     &&request.resource.data.uid==request.auth.uid
+     &&request.resource.data.lessonId is string
+     &&progressId==request.auth.uid+"_"+request.resource.data.lessonId
+     &&request.resource.data.completed is bool
+     &&request.resource.data.keys().hasOnly(["uid","lessonId","track","level","completed","completedAt"]);
+   allow delete:if isAdmin();
+  }
   match /{document=**}{allow read,write:if false;}
  }
 }
