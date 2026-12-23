@@ -104,11 +104,8 @@ async function submitAutoGradedExam(request,env){
  if(existingPass)throw new Error("لقد اجتزت هذا الاختبار بالفعل، ولا يمكن إعادة المحاولة.");
  if(!exam||!bool(exam,"published")||!bool(exam,"autoGrade"))throw new Error("الاختبار غير منشور أو لا يدعم التصحيح التلقائي.");
  if(str(exam,"gradeId")!==gradeId||!grade||!bool(grade,"active"))throw new Error("الاختبار غير مخصص لصفك الدراسي.");
- if(!/(second|2nd|year\s*2|grade\s*2|ثاني|الثاني)/i.test(str(grade,"name")))throw new Error("نظام التصحيح التلقائي متاح حاليًا للصف الثاني الثانوي التمريض فقط.");
  const subjectId=str(exam,"subjectId");if(!subjectId)throw new Error("الاختبار غير مرتبط بمادة.");
  const subject=await examServiceGet("subjects/"+subjectId,token,env);if(!subject||str(subject,"gradeId")!==gradeId)throw new Error("مادة الاختبار لا تتبع صفك الدراسي.");
- const normalize=x=>String(x||"").toLowerCase().replace(/[^a-z]/g,""),allowed=new Set(["medical surgical nursing practice","medical surgical nursing theoretical","community health nursing","general surgery","internal medicine"].map(normalize));
- if(!allowed.has(normalize(str(subject,"title"))))throw new Error("هذه المادة غير مفعلة في نظام الاختبارات الحالي.");
  const questions=exam.fields?.questions?.arrayValue?.values||[],correctIndexes=key?.fields?.correctIndexes?.arrayValue?.values?.map(v=>Number(v.integerValue))||[];
  if(!questions.length||questions.length!==body.answers.length||correctIndexes.length!==questions.length)throw new Error("مفتاح الإجابة أو عدد الأسئلة غير مكتمل.");
  let score=0,maxScore=0,correctCount=0;const answers=[];
