@@ -187,7 +187,7 @@ async function exams(){
   rows("exams",query(collection(db,"exams"),where("published","==",true),where("gradeId","==",gradeId))),
   own("examAttempts")
  ]);
- const passedIds=new Set(attempts.filter(a=>Number(a.percentage)>=60||a.passed===true).map(a=>a.examId));
+ const passedIds=new Set(attempts.filter(a=>a.passed===true||(a.passingPercent!==undefined&&a.passingPercent!==null&&Number(a.percentage)>=Number(a.passingPercent))).map(a=>a.examId));
  items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
  const subjectKey=x=>String(x.subjectId||x.subjectTitle||"غير مصنف");
  const selected=params.get("subject"),selectedChapter=params.get("chapter");
@@ -230,7 +230,7 @@ async function exams(){
  const resolvedChapter=groups.has(selectedChapter)?selectedChapter:(chapterAliases.get(selectedChapter)||"");
  const chosen=groups.get(resolvedChapter);
  if(!chosen)return empty("الشابتر غير موجود أو غير متاح لهذه المادة.");
- root.append(el("h2","exam-chapter-heading",chosen.title),el("p","muted","الاختبارات المتاحة في هذا الشابتر. النجاح من 60%، ويمكن إعادة المحاولة قبل النجاح."));
+ root.append(el("h2","exam-chapter-heading",chosen.title),el("p","muted","كل اختبار له نسبة نجاح ومكافأة نقاط محددتان بشكل مستقل."));
  const grid=el("section","platform-grid exams-list-grid");
  chosen.items.forEach(x=>{
   const passed=passedIds.has(x.id),meta=(x.questions||[]).length+" سؤال • "+(x.duration||30)+" دقيقة";
@@ -247,9 +247,10 @@ async function exam(){
  const id=params.get("id");if(!id)return empty("لم يتم تحديد الاختبار.");
  const [snap,passSnap,attempts]=await Promise.all([getDoc(doc(db,"exams",id)),getDoc(doc(db,"examPasses",id+"_"+user.uid)),own("examAttempts")]);
  if(!snap.exists()||!snap.data().published||snap.data().gradeId!==gradeId)return empty("الاختبار غير متاح لصفك الدراسي.");
- const previousPass=passSnap.exists()||attempts.some(a=>a.examId===id&&(a.passed===true||Number(a.percentage)>=60));
- if(previousPass){heading("تم اجتياز الاختبار","لقد حققت درجة النجاح المطلوبة في هذا الاختبار.");const locked=el("section","platform-panel exam-locked-panel");locked.append(el("span","exam-lock-icon","🔒"),el("h2","","تم اجتياز الاختبار بنجاح"),el("p","muted","لا يمكن إعادة فتح هذا الاختبار بعد تحقيق 60% أو أكثر."),btn("العودة إلى اختبارات المادة",()=>location.href="exams?subject="+encodeURIComponent(snap.data().subjectId||snap.data().subjectTitle||""),"btn btn-secondary"));root.append(locked);return;}
- const ex=snap.data(),questions=ex.questions||[],duration=Math.max(1,Number(ex.duration)||30);
+ const ex=snap.data(),passPercent=Number(ex.passPercent??ex.xpMinPercent),previousPass=passSnap.exists()||attempts.some(a=>a.examId===id&&(a.passed===true||(a.passingPercent!==undefined&&a.passingPercent!==null&&Number(a.percentage)>=Number(a.passingPercent))));
+ if(!Number.isInteger(passPercent)||passPercent<0||passPercent>100)return empty("إعداد نسبة النجاح لهذا الاختبار غير مكتمل. تواصل مع الإدارة.");
+ if(previousPass){heading("تم اجتياز الاختبار","لقد حققت درجة النجاح المحددة لهذا الاختبار.");const locked=el("section","platform-panel exam-locked-panel");locked.append(el("span","exam-lock-icon","🔒"),el("h2","","تم اجتياز الاختبار بنجاح"),el("p","muted","تم قفل الاختبار بعد تحقيق نسبة النجاح المحددة له: "+passPercent+"%."),btn("العودة إلى اختبارات المادة",()=>location.href="exams?subject="+encodeURIComponent(ex.subjectId||ex.subjectTitle||""),"btn btn-secondary"));root.append(locked);return;}
+ const questions=ex.questions||[],duration=Math.max(1,Number(ex.duration)||30);
  heading(ex.title||"الاختبار","أجب قبل انتهاء الوقت؛ سيُصحح الاختبار تلقائيًا وتظهر نتيجتك فور التسليم.");
  const timerPanel=el("section","platform-panel exam-timer-panel");timerPanel.append(el("strong","","الوقت المتبقي"),el("span","exam-countdown",duration+":00"));root.append(timerPanel);
  const form=el("form","platform-panel exam-form");questions.forEach((q,index)=>{const fieldset=el("fieldset","exam-question");fieldset.append(el("legend","",(index+1)+". "+q.text+" ("+(q.points||1)+" نقطة)"));(q.choices||[]).forEach((choice,choiceIndex)=>{const label=el("label","exam-option"),radio=el("input");radio.type="radio";radio.name="q"+index;radio.value=String(choiceIndex);radio.required=true;label.append(radio,el("span","",choice));fieldset.append(label);});form.append(fieldset);});
@@ -261,10 +262,10 @@ async function exam(){
 async function result(){
  const id=params.get("id");if(!id)return empty("لا توجد محاولة محددة.");
  const snap=await getDoc(doc(db,"examAttempts",id));if(!snap.exists()||snap.data().uid!==user.uid)return empty("المحاولة غير موجودة.");
- const d=snap.data(),passed=d.passed===true||Number(d.percentage)>=60;heading("نتيجة الاختبار",d.examTitle||"اختبار");
+ const d=snap.data(),passed=d.passed===true||(d.passingPercent!==undefined&&d.passingPercent!==null&&Number(d.percentage)>=Number(d.passingPercent));heading("نتيجة الاختبار",d.examTitle||"اختبار");
  const panel=el("section","platform-panel exam-result-panel");
  if(d.status==="graded"||d.status==="reviewed"){
-  panel.append(el("div","score-number",d.score+" / "+d.maxScore),el("h2","",passed?"تم اجتياز الاختبار بنجاح 🎉":"لم تصل إلى درجة النجاح بعد"),el("p","muted","النسبة: "+(d.percentage??0)+"%"),el("p","muted","درجة النجاح المطلوبة: 60%"),el("p","daily-challenge-reward","النقاط المكتسبة: "+(d.xpAwarded||0)+" XP"));
+  panel.append(el("div","score-number",d.score+" / "+d.maxScore),el("h2","",passed?"تم اجتياز الاختبار بنجاح 🎉":"لم تصل إلى درجة النجاح بعد"),el("p","muted","النسبة: "+(d.percentage??0)+"%"),el("p","muted","درجة النجاح المطلوبة: "+(d.passingPercent??"حسب إعداد الاختبار")+"%"),el("p","daily-challenge-reward","النقاط المكتسبة: "+(d.xpAwarded||0)+" XP"));
   if(passed){panel.append(el("div","exam-success-lock","🔒 تم قفل الاختبار بعد النجاح. لن تحتاج إلى إعادته."),btn("العودة إلى الاختبارات",()=>location.href="exams?subject="+encodeURIComponent(d.subjectId||""),"btn btn-secondary"));}
   else{panel.append(el("p","muted","تقدر تراجع مذاكرتك وتحاول مرة تانية. لم يتم قفل الاختبار."),btn("إعادة المحاولة",()=>location.href="exam?id="+encodeURIComponent(d.examId),"btn btn-primary"));}
  }else panel.append(el("h2","","تم استلام المحاولة"),el("p","muted","جارٍ تجهيز النتيجة. أعد تحميل الصفحة بعد لحظات."));

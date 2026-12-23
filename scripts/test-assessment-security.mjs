@@ -43,7 +43,7 @@ assert.match(admin, /if\(count>=4\)return report\("الحد الأقصى 4 اخ�
 assert.match(admin, /q\.choices\.length>4/, "Admin form validation must enforce the four-choice limit.");
 assert.match(gradingWorker, /choices\.length>4/, "Trusted grading must independently enforce the four-choice limit.");
 assert.match(admin, /examRewardXp/, "Admins must configure exam XP rewards.");
-assert.match(admin, /xpMinPercent/, "Admins must configure the XP eligibility percentage.");
+assert.match(admin, /examPassPercent/, "Admins must configure an independent passing percentage for each exam.");
 assert.match(admin, /autoGrade:true/, "New exams must be marked for server-side automatic grading.");
 assert.match(admin, /async function reviewChallengeResponse\(/, "Admin challenge review handler must exist.");
 assert.match(gradingWorker, /url\.pathname==="\/api\/exams\/submit"/, "Automatic exam submissions must use the Worker API.");
@@ -52,12 +52,15 @@ assert.match(gradingWorker, /examAnswerKeys\//, "The trusted grading Worker must
 assert.match(gradingWorker, /status:"graded"/, "The trusted Worker must store final graded attempts.");
 assert.match(gradingWorker, /xpTransactions\/exam_/, "XP must be awarded at most once per student and exam.");
 assert.match(gradingWorker, /examPasses\//, "A successful exam must create a server-owned pass lock.");
-assert.match(gradingWorker, /const passed=percentage>=60/, "Exam passing threshold must be 60 percent.");
+assert.match(gradingWorker, /passPercent=examFsRead\(exam,"passPercent"\)\?\?examFsRead\(exam,"xpMinPercent"\)/, "Legacy exams must retain their saved per-exam threshold until migrated.");
+assert.match(gradingWorker, /passed=percentage>=passPercent/, "The server must use the passing percentage configured on each exam.");
+assert.match(gradingWorker, /Math\.round\(rewardXp\*percentage\/100\)/, "Successful students must receive XP proportional to their achieved percentage.");
+assert.match(gradingWorker, /passingPercent:passPercent/, "The configured passing percentage must be saved with the result.");
 assert.match(gradingWorker, /if\(existingPass\)throw new Error\(/, "The grading Worker must reject submissions after a student has passed.");
 assert.match(gradingWorker, /examPasses\/.*?currentDocument:\{exists:false\}/s, "The pass lock must be created atomically and only once.");
 assert.match(platform, /async function exams\(\)[\s\S]*?own\("examAttempts"\)/, "The exam list must derive passed state from the student's attempts.");
 assert.match(platform, /examPasses/, "The exam page must check the server-owned pass lock before opening.");
-assert.match(platform, /percentage\)>=60/, "The student UI must lock an exam after a 60 percent result.");
+assert.match(platform, /a\.passingPercent!==undefined/, "The student UI must derive passed state from each attempt’s configured passing percentage.");
 assert.match(platform, /إعادة المحاولة/, "Failed students must be able to retry the exam.");
 assert.match(rules, /match \/examPasses\/\{id\}[\s\S]*?resource\.data\.uid==request\.auth\.uid/, "Students may read only their own pass lock.");
 console.log("Assessment security checks passed.");
