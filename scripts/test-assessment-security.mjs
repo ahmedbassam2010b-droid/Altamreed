@@ -52,6 +52,7 @@ assert.match(gradingWorker, /examAnswerKeys\//, "The trusted grading Worker must
 assert.match(gradingWorker, /status:"graded"/, "The trusted Worker must store final graded attempts.");
 assert.match(gradingWorker, /xpTransactions\/exam_/, "XP must be awarded at most once per student and exam.");
 assert.match(gradingWorker, /examPasses\//, "A successful exam must create a server-owned pass lock.");
+assert.match(gradingWorker, /passPercent=examFsRead\(exam,"passPercent"\)\?\?examFsRead\(exam,"xpMinPercent"\)/, "Legacy exams must retain their saved per-exam threshold until migrated.");
 assert.match(gradingWorker, /passed=percentage>=passPercent/, "The server must use the passing percentage configured on each exam.");
 assert.match(gradingWorker, /Math\.round\(rewardXp\*percentage\/100\)/, "Successful students must receive XP proportional to their achieved percentage.");
 assert.match(gradingWorker, /passingPercent:passPercent/, "The configured passing percentage must be saved with the result.");
